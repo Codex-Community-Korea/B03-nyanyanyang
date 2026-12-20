@@ -32,7 +32,7 @@ function hitNote() {
     heldButton.onpointerup();
     heldButton = null;
   }
-  if (!heldButton && note.style.display === 'grid' && Math.abs(parseFloat(note.style.top) - 78) <= 5) {
+  if (!heldButton && note.style.display === 'grid' && Math.abs(parseFloat(note.style.top) - 78) <= 2) {
     const button = elements.get("key-" + arrows[note.textContent]);
     if (note.className.includes('long')) {
       heldButton = button;
@@ -44,7 +44,7 @@ for(let i=1;i<=1900;i++){
   frame(i*50);
   hitNote();
   for(const item of elements.get('notifications').children){
-    if(item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
+    if(item.className==='notice risk'&&item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
   }
   if(!elements.get('stray-window').hidden)elements.get('stray-close').onclick();
   if(!elements.get('professor-question').hidden)elements.get('professor-question').onclick();
@@ -64,13 +64,13 @@ for(let i=1901;i<=3102;i++){
   frame(i*50);
   hitNote();
   for(const item of elements.get('notifications').children){
-    if(item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
+    if(item.className==='notice risk'&&item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
   }
 }
 const resultTitle=elements.get('modal').children[1]?.textContent;
 const storyClock=elements.get('time').textContent;
 const finalTempo=elements.get('tempo-display').textContent;
-if(elements.get('overlay').hidden||!resultTitle?.startsWith('학점 ')||storyClock!=='00:00'||finalTempo!=='4.6× SPEED'){
+if(elements.get('overlay').hidden||!resultTitle?.startsWith('학점 ')||storyClock!=='00:00'||finalTempo!=='2.9× SPEED'||elements.get('slide-count').textContent!=='31 / 31'){
   throw new Error(JSON.stringify({overlayHidden:elements.get('overlay').hidden,resultTitle,storyClock,finalTempo}));
 }
 console.log(JSON.stringify({storyResult:resultTitle}));

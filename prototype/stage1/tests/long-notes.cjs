@@ -53,7 +53,7 @@ for(let i=0;i<550 && hit<4;i++){
   }
 }
 assert.equal(hit,4,'WASD로 네 방향을 모두 맞춰야 합니다');
-assert.equal(el('slide-count').textContent,'5 / 36');
+assert.equal(el('slide-count').textContent,'5 / 31');
 untilLong();
 assert.match(el('rhythm-note-0').className,/long/);
 press('s','KeyS');
@@ -61,12 +61,12 @@ assert.match(el('beat-judgement').textContent,/HOLD/);
 for(let i=0;i<4;i++)step();
 release('s','KeyS');
 assert.match(el('cue').textContent,/일찍 놓쳤어요/);
-assert.equal(el('slide-count').textContent,'6 / 36');
+assert.equal(el('slide-count').textContent,'6 / 31');
 start();
 untilLong();
 press('s','KeyS');
-for(let i=0;i<30 && el('slide-count').textContent==='5 / 36';i++)step();
-assert.equal(el('slide-count').textContent,'6 / 36','롱노트 끝까지 누르면 성공해야 합니다');
+for(let i=0;i<30 && el('slide-count').textContent==='5 / 31';i++)step();
+assert.equal(el('slide-count').textContent,'6 / 31','롱노트 끝까지 누르면 성공해야 합니다');
 assert.match(el('cue').textContent,/롱노트 완료/);
 release('s','KeyS');
 console.log(JSON.stringify({wasd:'4방향',earlyRelease:'MISS',heldToEnd:'성공',initialTempo:'2.0×'}));
