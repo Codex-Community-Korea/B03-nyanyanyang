@@ -129,11 +129,16 @@
     $('speaker').textContent = name;
     $('dialogue-text').textContent = line;
     $('dialogue').classList.toggle('from-professor',name === '교수님');
+    $('dialogue').hidden = false;
     $('seoyeon').style.backgroundPosition = name === '서연' ? '0% 0' : '33.333% 0';
     $('professor').style.backgroundPosition = name === '교수님' ? '33.333% 0' : '0% 0';
     clearTimeout(dialogueTimer);
     if (seconds) dialogueTimer = setTimeout(() => {
-      if (state.mode === 'playing') say('서연','방향 노트와 위험한 알림을 같이 봐 줘!',0);
+      $('dialogue').hidden = true;
+      if (state.mode === 'playing' && !state.reaction) {
+        $('seoyeon').style.backgroundPosition = '0% 0';
+        $('professor').style.backgroundPosition = state.rumor >= 70 ? '66.666% 0' : '0% 0';
+      }
     },seconds * 1000);
   }
   function toast(line) {
@@ -266,8 +271,11 @@
     $('rhythm-console').classList.remove('fx-perfect','fx-good','fx-miss');
     $('room').classList.remove('reaction-perfect','reaction-miss');
     $('judgement-popup').className = 'judgement-popup';
+    clearTimeout(dialogueTimer);
+    $('dialogue').hidden = true;
+    $('seoyeon').style.backgroundPosition = '0% 0';
+    $('professor').style.backgroundPosition = '0% 0';
     drawSlide(); hud();
-    say('서연','위험한 알림은 클릭하고, 내려오는 노트는 방향키로 맞춰!',5);
   }
   function addNotice(sender,message,risk) {
     const item = {sender,message,risk,age:0,visibleTime:0,id:Math.random().toString(36).slice(2)};
