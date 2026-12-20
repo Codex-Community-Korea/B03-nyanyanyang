@@ -29,12 +29,14 @@ for(let i=1;i<=1900;i++){
   for(const item of elements.get('notifications').children){
     if(item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
   }
+  if(!elements.get('stray-window').hidden)elements.get('stray-close').onclick();
+  if(!elements.get('professor-question').hidden)elements.get('professor-question').onclick();
 }
 const time=elements.get('time').textContent;
 const count=elements.get('slide-count').textContent;
 const mode=elements.get('mode-label').textContent;
 const titleHidden=elements.get('title-screen').hidden;
-if(time!=='03:10'||!count.endsWith('/ ∞')||mode!=='무한 모드 · 기록 도전'||!titleHidden){
+if(time!=='03:10'||!count.endsWith('/ ∞')||mode!=='무한 모드 · 2단계 / 다른 창'||!titleHidden){
   throw new Error(JSON.stringify({time,count,mode,titleHidden}));
 }
 console.log(JSON.stringify({time,count,mode,titleHidden}));

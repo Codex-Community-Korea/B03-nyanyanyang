@@ -159,7 +159,7 @@
   }
   const targetAt = index => index < cueTotal ? beatTimes[index] : rhythmCycle + (index - cueTotal + 1) * 2;
   const hasNextSlide = () => state.playMode === 'endless' || state.slide < cueTotal;
-  const state = {mode:'title',playMode:'story',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0};
+  const state = {mode:'title',playMode:'story',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0};
   configureRound(1);
   let last = 0, toastTimer = 0, dialogueTimer = 0, audioContext = null, audioMaster = null;
 
@@ -193,7 +193,7 @@
   const round2Lead = [392,523,587,784,440,587,659,880,349,440,523,698,392,494,587,784];
   const roots = [131,175,110,147];
   function playGroove(beat) {
-    const fast = state.round === 2;
+    const fast = state.round === 2 || (state.playMode === 'endless' && state.endlessPhase >= 2);
     const step = beat % 8;
     const root = roots[Math.floor(beat / (fast ? 16 : 32)) % roots.length];
     if (step === 0 || step === 4 || (fast && step === 3)) playTone(fast ? 150 : 125,.14,fast ? .19 : .13,'sine',45);
@@ -381,19 +381,20 @@
     renderOpening();
   }
   function start(playMode='story',round=1) {
-    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0});
+    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0});
     configureRound(round);
     initAudio();
     audioContext?.resume?.();
     nextDeadline();
     $('notifications').replaceChildren();
     $('stray-window').hidden = true;
+    $('professor-question').hidden = true;
     clearTimeout(toastTimer);
     $('toast').textContent = '';
     $('overlay').hidden = true;
     $('title-screen').hidden = true;
     $('opening-screen').hidden = true;
-    $('mode-label').textContent = playMode === 'endless' ? '무한 모드 · 기록 도전' : `스토리 모드 · ${round === 2 ? '두 번째' : '첫'} 발표`;
+    $('mode-label').textContent = playMode === 'endless' ? '무한 모드 · 1단계 / 알림' : `스토리 모드 · ${round === 2 ? '두 번째' : '첫'} 발표`;
     $('desktop-title').textContent = round === 2 ? '수면과 학습 · 수정 발표 · 4조' : '수면과 학습 · 4조';
     $('slide-kicker').textContent = round === 2 ? '사회조사방법론 · 수정 자료 · 4조' : '사회조사방법론 · 4조';
     $('cue').textContent = '내려오는 방향 노트를 맞추기';
@@ -458,8 +459,46 @@
     state.windowOpen = false;
     $('stray-window').hidden = true;
     state.windowIndex++;
+    if (state.playMode === 'endless') state.nextWindowAt = state.elapsed + (state.endlessPhase >= 4 ? 13 : 22);
     playEffect('close');
     toast('다른 창을 닫았습니다.');
+  }
+  const professorQuestions = [
+    '중복 응답은 어떤 기준으로 제외했나요?',
+    '평균만 보면 개인차를 놓치지 않나요?',
+    '수면과 집중이 원인 관계라고 할 수 있나요?',
+    '표본이 전체 학생을 대표하나요?',
+    '수정 전 그래프와 차이가 나는 이유는요?'
+  ];
+  function openProfessorQuestion() {
+    state.questionOpen = true;
+    state.questionAge = 0;
+    $('professor-question-text').textContent = professorQuestions[state.questionIndex % professorQuestions.length];
+    $('professor-question').hidden = false;
+    playEffect('window');
+    toast('교수님이 질문했습니다. 말풍선을 클릭해 답하세요!');
+  }
+  function closeProfessorQuestion() {
+    if (state.mode !== 'playing' || !state.questionOpen) return;
+    state.questionOpen = false;
+    $('professor-question').hidden = true;
+    state.questionIndex++;
+    state.nextQuestionAt = state.elapsed + (state.endlessPhase >= 4 ? 13 : 22);
+    playEffect('close');
+    toast('교수님 질문에 답했습니다.');
+  }
+  const endlessPhaseNames = ['','알림','다른 창','교수님 질문','종합 발표'];
+  function updateEndlessPhase() {
+    const phase = Math.min(4,Math.floor((state.elapsed + .0001) / duration) + 1);
+    if (phase === state.endlessPhase) return;
+    state.endlessPhase = phase;
+    if (phase === 4) {
+      state.nextWindowAt = Math.min(state.nextWindowAt,state.elapsed + 3);
+      state.nextQuestionAt = Math.min(state.nextQuestionAt,state.elapsed + 3);
+    }
+    $('mode-label').textContent = `무한 모드 · ${phase}단계 / ${endlessPhaseNames[phase]}`;
+    toast(phase === 2 ? '2단계 · 다른 창이 열리기 시작합니다!' : phase === 3 ? '3단계 · 교수님 질문이 등장합니다!' : '4단계 · 창과 질문이 더 자주 겹칩니다!');
+    playEffect('window');
   }
   function missNote(label='MISS · 노트를 놓쳤어요') {
     if (!hasNextSlide()) return;
@@ -525,6 +564,7 @@
     const dt = Math.min(.12,(now - last) / 1000 || 0); last = now;
     if (state.mode === 'playing') {
       state.elapsed += dt * state.speed;
+      if (state.playMode === 'endless') updateEndlessPhase();
       let lastMusicBeat = -1, skipped = 0;
       while (state.elapsed + .0001 >= musicTime(state.musicNote,state.musicStep) && skipped++ < 1000) {
         lastMusicBeat = state.musicBeat++;
@@ -538,9 +578,11 @@
       if (state.playMode === 'endless') while (state.elapsed >= state.endlessNoticeAt) {
         const n = noticePool[(state.endlessNoticeIndex++ + 5) % noticePool.length];
         addNotice(n[0],n[1],n[2]);
-        state.endlessNoticeAt += Math.max(1.3,3.1 - state.elapsed / 450);
+        state.endlessNoticeAt += state.endlessPhase >= 4 ? 1.2 : Math.max(1.3,3.1 - state.elapsed / 450);
       }
       if (state.playMode === 'story' && state.round === 2 && !state.windowOpen && state.windowIndex < strayWindows.length && state.elapsed >= [13,35,57,79,101][state.windowIndex]) openStrayWindow();
+      if (state.playMode === 'endless' && state.endlessPhase >= 2 && !state.windowOpen && state.elapsed >= state.nextWindowAt) openStrayWindow();
+      if (state.playMode === 'endless' && state.endlessPhase >= 3 && !state.questionOpen && state.elapsed >= state.nextQuestionAt) openProfessorQuestion();
       while (hasNextSlide() && state.elapsed + 0.000001 >= state.deadline + hitWindow) {
         missNote('MISS · 자동으로 넘어감');
       }
@@ -559,8 +601,13 @@
         state.windowAge += dt * state.speed;
         if (state.windowAge >= 1 && !state.seen.includes($('stray-detail').textContent)) state.seen.push($('stray-detail').textContent);
       }
+      if (state.questionOpen) {
+        state.questionAge += dt * state.speed;
+        const question = `교수님: ${$('professor-question-text').textContent}`;
+        if (state.questionAge >= 1 && !state.seen.includes(question)) state.seen.push(question);
+      }
       const hazardRate = Math.min(10,state.notices.filter(n => n.risk).length * 3);
-      state.rumor = Math.min(100,state.rumor + (hazardRate + (state.windowOpen ? 4 : 0)) * dt * state.speed);
+      state.rumor = Math.min(100,state.rumor + (hazardRate + (state.windowOpen ? 4 : 0) + (state.questionOpen ? 2.5 : 0)) * dt * state.speed);
       if (state.rumor >= 70 && !state.reaction) $('professor').style.backgroundPosition = '66.666% 0';
       hud();
       if (state.rumor >= 100) end(true);
@@ -573,6 +620,7 @@
   $('opening-next').onclick = nextOpening;
   $('opening-skip').onclick = () => {if (state.mode === 'opening') start('story',activeScenes === betweenScenes ? 2 : 1);};
   $('stray-close').onclick = closeStrayWindow;
+  $('professor-question').onclick = closeProfessorQuestion;
   for (const direction of Object.keys(directionSigns)) $(`key-${direction}`).onclick = () => slideKey(direction);
   $('pause-btn').onclick = pause;
   $('beat-sound').onclick = () => {
