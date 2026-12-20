@@ -1,4 +1,4 @@
-﻿const fs = require('fs');
+const fs = require('fs');
 const vm = require('vm');
 const elements = new Map();
 const listeners = {};
@@ -29,8 +29,6 @@ for(let i=1;i<=1900;i++){
   for(const item of elements.get('notifications').children){
     if(item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
   }
-  if(elements.get('mic-state').textContent.includes('꺼짐'))elements.get('mic').onclick();
-  if(elements.get('cable-state').textContent.includes('빠짐'))elements.get('cable').onclick();
 }
 const time=elements.get('time').textContent;
 const count=elements.get('slide-count').textContent;
@@ -43,17 +41,17 @@ console.log(JSON.stringify({time,count,mode,titleHidden}));
 elements.get('story-btn').onclick();
 if (!elements.get('opening-line').textContent.includes('새 학기')) throw new Error('스토리 오프닝 진입 실패');
 elements.get('opening-skip').onclick();
-for(let i=1901;i<=3702;i++){
+for(let i=1901;i<=3102;i++){
   frame(i*100);
   for(const item of elements.get('notifications').children){
     if(item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
   }
-  if(elements.get('mic-state').textContent.includes('꺼짐'))elements.get('mic').onclick();
-  if(elements.get('cable-state').textContent.includes('빠짐'))elements.get('cable').onclick();
 }
 const resultTitle=elements.get('modal').children[1]?.textContent;
-if(elements.get('overlay').hidden||!resultTitle?.startsWith('등급 ')){
-  throw new Error(JSON.stringify({overlayHidden:elements.get('overlay').hidden,resultTitle}));
+const storyClock=elements.get('time').textContent;
+const finalTempo=elements.get('tempo-display').textContent;
+if(elements.get('overlay').hidden||!resultTitle?.startsWith('등급 ')||storyClock!=='00:00'||finalTempo!=='2.3× SPEED'){
+  throw new Error(JSON.stringify({overlayHidden:elements.get('overlay').hidden,resultTitle,storyClock,finalTempo}));
 }
 console.log(JSON.stringify({storyResult:resultTitle}));
 elements.get('modal').children[4].onclick();

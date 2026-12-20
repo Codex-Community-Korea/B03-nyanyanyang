@@ -8,11 +8,11 @@
     {chapter:'3월 · 조 편성',speaker:'지우',line:'나는 지우. 자료가 잘 보이도록 슬라이드를 만들게. 복잡한 표는 맡겨 줘.',focus:'jiwoo',pose:1},
     {chapter:'3월 · 조 편성',speaker:'민재',line:'민재야. 설문 결과와 숫자는 내가 확인할게. 틀린 값이 있으면 바로 말해 줘.',focus:'minjae',pose:0},
     {chapter:'3월 · 첫 회의',speaker:'나',line:'처음 만난 세 사람과 한 학기 동안 한 조가 됐다. 첫 주제는 「대학생의 수면과 학습」으로 정했다.'},
-    {chapter:'4월 · 첫 발표 날',speaker:'서연',line:'자료는 준비됐어. 네가 발표하는 동안 우리는 옆에서 화면이랑 장비를 볼게.',focus:'seoyeon',pose:1},
+    {chapter:'4월 · 첫 발표 날',speaker:'서연',line:'자료는 준비됐어. 네가 발표하는 동안 우리는 옆에서 관객 반응을 볼게.',focus:'seoyeon',pose:1},
     {chapter:'4월 · 첫 발표 날',speaker:'교수님',line:'4조, 시작하세요. 발표 화면을 공유해 주시고요.',focus:'professor',pose:1},
-    {chapter:'조작 연습 · 1 / 3',speaker:'서연',line:'슬라이드는 아래 악보의 노트가 판정선에 닿을 때 넘겨. → 키, Space, 또는 화면의 SPACE 키를 눌러!',focus:'seoyeon',pose:0,tip:'SPACE / →'},
+    {chapter:'조작 연습 · 1 / 3',speaker:'서연',line:'아래 네 칸으로 노트가 내려와. 판정선에 닿을 때 같은 방향키 ← ↓ ↑ →를 눌러 슬라이드를 넘겨!',focus:'seoyeon',pose:0,tip:'← ↓ ↑ →'},
     {chapter:'조작 연습 · 2 / 3',speaker:'지우',line:'PPT 위 메시지는 위험한 것만 클릭해서 가려 줘. 학교 공지 같은 안전한 알림을 지우면 감점이야.',focus:'jiwoo',pose:1,tip:'위험 알림 클릭'},
-    {chapter:'조작 연습 · 3 / 3',speaker:'민재',line:'마이크가 꺼지거나 연결선이 빠지면 아래 장비 그림을 클릭해. 문제를 방치하면 웅성임이 쌓여.',focus:'minjae',pose:1,tip:'장비 그림 클릭'},
+    {chapter:'조작 연습 · 3 / 3',speaker:'민재',line:'PERFECT나 GOOD을 이어서 콤보를 쌓아 봐. 노트를 놓치거나 다른 방향을 누르면 MISS야.',focus:'minjae',pose:1,tip:'콤보 · 판정'},
     {chapter:'ROUND 01 · 첫 발표',speaker:'나',line:'심호흡 한 번. 이제 화면을 공유하고, 첫 발표를 끝까지 해 보자.'}
   ];
   let openingStep = 0;
@@ -88,20 +88,22 @@
     t += i < 8 ? 4.6 : i < 24 ? 3.6 : 2.9;
   }
   notices.sort((a,b) => a[0] - b[0]);
-  const equipment = [[35,'mic'],[72,'cable'],[120,'mic'],[154,'cable']];
-  const duration = 180, rhythmUnit = .5, hitWindow = .45, perfectWindow = .16, cueTotal = slides.length - 1;
-  const rhythmSteps = [4,6,5,3.5,6.5,4.5,5.5];
+  const duration = 120, hitWindow = .45, perfectWindow = .16, cueTotal = slides.length - 1;
+  const gapAt = index => Math.max(2,Math.round((4.6 - 2.6 * Math.min(index,cueTotal - 1) / (cueTotal - 1)) * 10) / 10);
+  const fallLeadAt = index => Math.max(2.2,4.8 - index * .075);
+  const directionPattern = ['left','down','up','right','down','left','up','right','left','up','down','right','up','left','right','down'];
+  const directionSigns = {left:'←',down:'↓',up:'↑',right:'→'};
+  const directionAt = index => directionPattern[index % directionPattern.length];
   const beatTimes = [];
   let beatClock = 0;
   for (let i = 0; i < cueTotal; i++) {
-    beatClock += rhythmSteps[i % rhythmSteps.length];
+    beatClock = Math.round((beatClock + gapAt(i)) * 10) / 10;
     beatTimes.push(beatClock);
   }
-  const beatTimeSet = new Set(beatTimes);
   const rhythmCycle = beatTimes[beatTimes.length - 1];
-  const targetAt = index => Math.floor(index / cueTotal) * rhythmCycle + beatTimes[index % cueTotal];
+  const targetAt = index => index < cueTotal ? beatTimes[index] : rhythmCycle + (index - cueTotal + 1) * 2;
   const hasNextSlide = () => state.playMode === 'endless' || state.slide < cueTotal;
-  const state = {mode:'title',playMode:'story',elapsed:0,rumor:0,slide:0,deadline:0,earlyLocked:false,judge:'',judgeUntil:0,beatPulse:-1,soundOn:true,hits:0,perfect:0,good:0,misses:0,mistakes:0,mic:false,cable:false,notices:[],spawn:0,noticeSerial:0,event:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessEquipmentAt:182,endlessEquipmentIndex:0,seen:[],speed:1};
+  const state = {mode:'title',playMode:'story',elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',beatPulse:0,nextPulseAt:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1};
   let last = 0, toastTimer = 0, dialogueTimer = 0, audioContext = null;
 
   function initAudio() {
@@ -131,7 +133,7 @@
     $('professor').style.backgroundPosition = name === '교수님' ? '33.333% 0' : '0% 0';
     clearTimeout(dialogueTimer);
     if (seconds) dialogueTimer = setTimeout(() => {
-      if (state.mode === 'playing') say('서연','발표 화면이랑 장비를 같이 봐 줘!',0);
+      if (state.mode === 'playing') say('서연','방향 노트와 위험한 알림을 같이 봐 줘!',0);
     },seconds * 1000);
   }
   function toast(line) {
@@ -149,39 +151,56 @@
     $('slide-count').textContent = state.playMode === 'endless' ? `${state.slide + 1} / ∞` : `${state.slide + 1} / ${slides.length}`;
     $('slide-foot-count').textContent = state.playMode === 'endless' ? `${String(state.slide + 1).padStart(2,'0')} / ∞` : `${String(state.slide + 1).padStart(2,'0')} / ${String(slides.length).padStart(2,'0')}`;
   }
-  function drawEquipment() {
-    for (const kind of ['mic','cable']) {
-      $(kind).classList.toggle('bad',state[kind]);
-      $(`${kind}-state`).textContent = kind === 'mic'
-        ? (state.mic ? '마이크 꺼짐! 클릭' : '마이크 정상')
-        : (state.cable ? '선 빠짐! 클릭' : '선 연결됨');
-    }
+  function showJudgement(kind,label) {
+    state.judge = label;
+    state.judgeUntil = state.elapsed + .9;
+    state.reaction = kind;
+    const consolePanel = $('rhythm-console');
+    consolePanel.classList.remove('fx-perfect','fx-good','fx-miss');
+    $('room').classList.remove('reaction-perfect','reaction-miss');
+    void consolePanel.offsetWidth;
+    consolePanel.classList.add(`fx-${kind}`);
+    if (kind !== 'good') $('room').classList.add(`reaction-${kind}`);
+    $('judgement-popup').textContent = label.split(' · ')[0];
+    $('judgement-popup').className = `judgement-popup ${kind}`;
+    $('seoyeon').style.backgroundPosition = kind === 'perfect' ? '100% 0' : kind === 'good' ? '33.333% 0' : '66.666% 0';
+    $('professor').style.backgroundPosition = kind === 'miss' ? '66.666% 0' : kind === 'perfect' ? '100% 0' : '33.333% 0';
   }
   function hud() {
     const clock = state.playMode === 'endless' ? Math.floor(state.elapsed + .000001) : Math.max(0,Math.ceil(duration - state.elapsed));
     $('time-label').textContent = state.playMode === 'endless' ? '버틴 시간' : '남은 시간';
     $('time').textContent = `${String(Math.floor(clock / 60)).padStart(2,'0')}:${String(clock % 60).padStart(2,'0')}`;
     const offset = state.elapsed - state.deadline;
-    const ready = hasNextSlide() && Math.abs(offset) <= hitWindow && !state.earlyLocked;
-    $('rhythm-lane').classList.toggle('ready',ready);
-    $('rhythm-lane').classList.toggle('locked',state.earlyLocked);
-    $('advance-key').classList.toggle('ready',ready);
+    const ready = hasNextSlide() && Math.abs(offset) <= hitWindow;
+    $('rhythm-console').classList.toggle('is-ready',ready);
     for (let i = 0; i < 4; i++) {
       const note = $(`rhythm-note-${i}`);
       const target = state.playMode === 'story' && state.slide + i >= cueTotal ? undefined : targetAt(state.slide + i);
       const away = target - state.elapsed;
-      note.style.display = target !== undefined && away >= -hitWindow && away <= 7.5 ? 'block' : 'none';
-      if (target !== undefined) note.style.left = `${16 + away / 7.5 * 82}%`;
-      note.classList.toggle('current',i === 0);
-      note.classList.toggle('syncopated',target !== undefined && target % 1 !== 0);
+      const direction = directionAt(state.slide + i);
+      const fallLead = fallLeadAt(state.slide + i);
+      note.style.display = target !== undefined && away >= -hitWindow && away <= fallLead ? 'grid' : 'none';
+      note.style.left = `${(Object.keys(directionSigns).indexOf(direction) + .5) * 25}%`;
+      note.style.top = `${78 - away / fallLead * 85}%`;
+      note.textContent = directionSigns[direction];
+      note.className = `falling-note ${direction}${i === 0 ? ' current' : ''}`;
     }
     const judging = state.elapsed < state.judgeUntil;
-    $('beat-judgement').textContent = judging ? state.judge : !hasNextSlide() ? '마지막 장' : '노트가 선에 닿을 때 → / Space';
+    $('judgement-popup').classList.toggle('visible',judging);
+    if (!judging && state.reaction) {
+      state.reaction = '';
+      $('room').classList.remove('reaction-perfect','reaction-miss');
+      $('seoyeon').style.backgroundPosition = '0% 0';
+      $('professor').style.backgroundPosition = state.rumor >= 70 ? '66.666% 0' : '0% 0';
+    }
+    $('combo-count').textContent = state.combo;
+    $('tempo-display').textContent = `${(4.6 / gapAt(state.slide)).toFixed(1)}× SPEED`;
+    $('beat-judgement').textContent = judging ? state.judge : !hasNextSlide() ? '마지막 장' : '노트가 판정선에 닿으면 같은 방향키!';
     $('cue').classList.toggle('active',ready);
-    $('cue').textContent = judging ? state.judge : ready ? '지금! → / Space' : !hasNextSlide() ? '마지막 장 · 발표 마무리' : '키보드 아래 악보를 보며 박자 맞추기';
+    $('cue').textContent = judging ? state.judge : ready ? `지금! ${directionSigns[directionAt(state.slide)]}` : !hasNextSlide() ? '마지막 장 · 발표 마무리' : '← ↓ ↑ → 노트를 맞춰 슬라이드 넘기기';
     $('suspicion-number').textContent = Math.floor(state.rumor);
     $('suspicion-fill').style.width = `${state.rumor}%`;
-    if (!$('debug').hidden) $('debug').textContent = `${state.mode} · ${state.elapsed.toFixed(1)}초 · ${state.speed}배속\n위험 알림 ${state.notices.filter(n => n.risk).length} / 마이크 ${state.mic} / 선 ${state.cable}\nF 배속 · 1 알림 · 2 마이크 · 3 선 · T +15초`;
+    if (!$('debug').hidden) $('debug').textContent = `${state.mode} · ${state.elapsed.toFixed(1)}초 · ${state.speed}배속\n위험 알림 ${state.notices.filter(n => n.risk).length} / ${state.combo} 콤보 / 다음 ${directionSigns[directionAt(state.slide)]}\nF 배속 · 1 알림 · T +15초`;
   }
   function modal(kicker,title,body,button,action) {
     $('overlay').hidden = false;
@@ -234,7 +253,7 @@
     else renderOpening();
   }
   function start(playMode='story') {
-    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,earlyLocked:false,judge:'',judgeUntil:0,beatPulse:-1,hits:0,perfect:0,good:0,misses:0,mistakes:0,mic:false,cable:false,notices:[],spawn:0,noticeSerial:0,event:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessEquipmentAt:182,endlessEquipmentIndex:0,seen:[],speed:1});
+    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',beatPulse:0,nextPulseAt:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1});
     initAudio();
     audioContext?.resume?.();
     nextDeadline();
@@ -243,9 +262,12 @@
     $('title-screen').hidden = true;
     $('opening-screen').hidden = true;
     $('mode-label').textContent = playMode === 'endless' ? '무한 모드 · 기록 도전' : '스토리 모드 · 첫 발표';
-    $('cue').textContent = '키보드 아래 악보를 보며 박자 맞추기';
-    drawSlide(); drawEquipment(); hud();
-    say('서연','알림이랑 장비를 봐 줘. 다음 장 신호도 놓치지 말고!',5);
+    $('cue').textContent = '내려오는 방향 노트를 맞추기';
+    $('rhythm-console').classList.remove('fx-perfect','fx-good','fx-miss');
+    $('room').classList.remove('reaction-perfect','reaction-miss');
+    $('judgement-popup').className = 'judgement-popup';
+    drawSlide(); hud();
+    say('서연','위험한 알림은 클릭하고, 내려오는 노트는 방향키로 맞춰!',5);
   }
   function addNotice(sender,message,risk) {
     const item = {sender,message,risk,age:0,visibleTime:0,id:Math.random().toString(36).slice(2)};
@@ -277,35 +299,35 @@
     document.querySelector(`.notice[data-id="${id}"]`)?.remove();
     hud();
   }
-  function repair(kind) {
-    if (state.mode !== 'playing') return;
-    if (!state[kind]) {toast(kind === 'mic' ? '마이크는 정상입니다.' : '연결선은 정상입니다.'); return;}
-    state[kind] = false; drawEquipment();
-    say('서연',kind === 'mic' ? '좋아, 이제 목소리가 들려!' : '다시 화면이 나와. 계속 발표하자!',4);
-    toast(kind === 'mic' ? '마이크를 고쳤습니다.' : '연결선을 다시 꽂았습니다.');
+  function missNote(label='MISS · 노트를 놓쳤어요') {
+    if (!hasNextSlide()) return;
+    state.misses++;
+    state.combo = 0;
+    state.slide++;
+    nextDeadline();
+    drawSlide();
+    showJudgement('miss',label);
+    hud();
   }
-  function slideKey() {
+  function slideKey(direction) {
     if (state.mode !== 'playing' || !hasNextSlide()) return;
-    if (state.earlyLocked) return;
+    const key = $(`key-${direction}`);
+    key.classList.remove('flash');
+    void key.offsetWidth;
+    key.classList.add('flash');
     const offset = state.elapsed - state.deadline;
-    if (offset < -hitWindow) {
-      state.earlyLocked = true;
-      state.judge = 'EARLY · 박자보다 빨랐어요';
-      state.judgeUntil = state.elapsed + .9;
-      hud();
-      return;
-    }
-    if (offset > hitWindow) return;
+    if (Math.abs(offset) > hitWindow) return;
+    if (direction !== directionAt(state.slide)) {missNote('MISS · 방향이 달라요'); return;}
     const perfect = Math.abs(offset) <= perfectWindow;
     state.hits++;
     if (perfect) state.perfect++;
     else state.good++;
+    state.combo++;
+    state.maxCombo = Math.max(state.maxCombo,state.combo);
     state.slide++;
-    state.earlyLocked = false;
     nextDeadline();
     drawSlide();
-    state.judge = perfect ? 'PERFECT! 박자 딱 맞음' : 'GOOD! 슬라이드 넘김';
-    state.judgeUntil = state.elapsed + .8;
+    showJudgement(perfect ? 'perfect' : 'good',perfect ? 'PERFECT · 박자 딱 맞음' : 'GOOD · 슬라이드 넘김');
     hud();
   }
   function pause() {
@@ -321,7 +343,7 @@
     if (state.playMode === 'endless') {
       const survived = Math.floor(state.elapsed);
       const time = `${String(Math.floor(survived / 60)).padStart(2,'0')}:${String(survived % 60).padStart(2,'0')}`;
-      modal('무한 모드 · 기록 종료',`버틴 시간 ${time}`,`넘긴 슬라이드 ${state.slide + 1}장 · PERFECT ${state.perfect} / GOOD ${state.good} / MISS ${state.misses} · 들킨 문구: ${seen}`,'다시 도전',() => start('endless'));
+      modal('무한 모드 · 기록 종료',`버틴 시간 ${time}`,`최고 콤보 ${state.maxCombo} · 넘긴 슬라이드 ${state.slide + 1}장 · PERFECT ${state.perfect} / GOOD ${state.good} / MISS ${state.misses} · 들킨 문구: ${seen}`,'다시 도전',() => start('endless'));
       return;
     }
     if (failure) {
@@ -331,17 +353,16 @@
     }
     const score = Math.max(0,Math.round(100 - state.rumor * .35 - state.misses * 2 - state.good * .6 - state.mistakes * 9));
     const grade = score >= 90 ? 'S' : score >= 75 ? 'A' : score >= 60 ? 'B' : 'C';
-    modal('ROUND 01 · 발표 완료',`등급 ${grade} · ${score}점`,`리듬 판정 PERFECT ${state.perfect} / GOOD ${state.good} / MISS ${state.misses} · 안전 알림 오처리 ${state.mistakes}회 · 들킨 문구: ${seen}`,'다시 발표하기',() => start('story'));
+    modal('ROUND 01 · 발표 완료',`등급 ${grade} · ${score}점`,`최고 콤보 ${state.maxCombo} · PERFECT ${state.perfect} / GOOD ${state.good} / MISS ${state.misses} · 안전 알림 오처리 ${state.mistakes}회 · 들킨 문구: ${seen}`,'다시 발표하기',() => start('story'));
   }
   function tick(now) {
     const dt = Math.min(.12,(now - last) / 1000 || 0); last = now;
     if (state.mode === 'playing') {
       state.elapsed += dt * state.speed;
-      const pulse = Math.floor((state.elapsed + .000001) / rhythmUnit);
-      if (pulse !== state.beatPulse) {
-        state.beatPulse = pulse;
-        const beatTime = pulse * rhythmUnit;
-        playBeat(beatTimeSet.has(beatTime % rhythmCycle) || (beatTime > 0 && beatTime % rhythmCycle === 0));
+      if (state.elapsed >= state.nextPulseAt) {
+        playBeat(state.beatPulse % 4 === 0);
+        state.beatPulse++;
+        state.nextPulseAt = state.elapsed + (.65 - .3 * Math.min(1,state.elapsed / duration));
       }
       while (state.spawn < notices.length && state.elapsed >= notices[state.spawn][0]) {
         const n = notices[state.spawn++]; addNotice(n[1],n[2],n[3]);
@@ -351,25 +372,8 @@
         addNotice(n[0],n[1],n[2]);
         state.endlessNoticeAt += Math.max(1.3,3.1 - state.elapsed / 450);
       }
-      while (state.event < equipment.length && state.elapsed >= equipment[state.event][0]) {
-        const [,kind] = equipment[state.event++]; state[kind] = true; drawEquipment();
-        say('서연',kind === 'mic' ? '마이크가 꺼졌어! 아래 그림을 클릭해!' : '화면 연결선이 빠졌어! 아래 그림을 클릭해!',6);
-        toast(kind === 'mic' ? '마이크 음소거!' : '발표 화면 연결 끊김!');
-      }
-      if (state.playMode === 'endless') while (state.elapsed >= state.endlessEquipmentAt) {
-        const kind = state.endlessEquipmentIndex++ % 2 ? 'cable' : 'mic';
-        state[kind] = true; drawEquipment();
-        toast(kind === 'mic' ? '마이크 음소거!' : '발표 화면 연결 끊김!');
-        state.endlessEquipmentAt += Math.max(18,30 - state.elapsed / 120);
-      }
       while (hasNextSlide() && state.elapsed + 0.000001 >= state.deadline + hitWindow) {
-        state.misses++;
-        state.slide++;
-        state.earlyLocked = false;
-        nextDeadline();
-        drawSlide();
-        state.judge = 'MISS · 자동으로 넘어감';
-        state.judgeUntil = state.elapsed + .8;
+        missNote('MISS · 자동으로 넘어감');
       }
       for (const n of [...state.notices]) {
         n.age += dt * state.speed;
@@ -382,9 +386,9 @@
           document.querySelector(`.notice[data-id="${n.id}"]`)?.remove();
         }
       }
-      const hazardRate = Math.min(10,state.notices.filter(n => n.risk).length * 3 + (state.mic ? 2 : 0) + (state.cable ? 2 : 0));
+      const hazardRate = Math.min(10,state.notices.filter(n => n.risk).length * 3);
       state.rumor = Math.min(100,state.rumor + hazardRate * dt * state.speed);
-      if (state.rumor >= 70) $('professor').style.backgroundPosition = '66.666% 0';
+      if (state.rumor >= 70 && !state.reaction) $('professor').style.backgroundPosition = '66.666% 0';
       hud();
       if (state.rumor >= 100) end(true);
       else if (state.playMode === 'story' && state.elapsed >= duration) end(false);
@@ -395,7 +399,7 @@
   $('endless-btn').onclick = () => start('endless');
   $('opening-next').onclick = nextOpening;
   $('opening-skip').onclick = () => {if (state.mode === 'opening') start('story');};
-  $('advance-key').onclick = slideKey;
+  for (const direction of Object.keys(directionSigns)) $(`key-${direction}`).onclick = () => slideKey(direction);
   $('pause-btn').onclick = pause;
   $('beat-sound').onclick = () => {
     state.soundOn = !state.soundOn;
@@ -403,8 +407,6 @@
     $('beat-sound').setAttribute('aria-label',state.soundOn ? '박자 소리 끄기' : '박자 소리 켜기');
     if (state.soundOn) audioContext?.resume?.();
   };
-  $('mic').onclick = () => repair('mic');
-  $('cable').onclick = () => repair('cable');
   document.addEventListener('keydown',e => {
     if (state.mode === 'opening') {
       if (e.key === 'Enter' || e.key === 'ArrowRight' || e.code === 'Space') {e.preventDefault(); if (!e.repeat) nextOpening();}
@@ -413,12 +415,11 @@
     }
     if (e.key === 'Escape') {pause(); return;}
     if (state.mode !== 'playing') return;
-    if (e.key === 'ArrowRight' || e.code === 'Space') {e.preventDefault(); if (!e.repeat) slideKey();}
+    const arrowKeys = {ArrowLeft:'left',ArrowDown:'down',ArrowUp:'up',ArrowRight:'right'};
+    if (arrowKeys[e.key]) {e.preventDefault(); if (!e.repeat) slideKey(arrowKeys[e.key]);}
     if (location.search.includes('debug=1')) {
       if (e.key.toLowerCase() === 'f' && !e.repeat) {state.speed = state.speed === 1 ? 2 : 1; toast(`${state.speed}배속`);}
       if (e.key === '1') addNotice('뒷담방','교수님 오늘도 늦음ㅋㅋ',true);
-      if (e.key === '2') {state.mic = true; drawEquipment();}
-      if (e.key === '3') {state.cable = true; drawEquipment();}
       if (e.key.toLowerCase() === 't') state.elapsed = state.playMode === 'endless' ? state.elapsed + 15 : Math.min(duration,state.elapsed + 15);
     }
   });
