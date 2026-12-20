@@ -1,0 +1,44 @@
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+const elements = new Map(), listeners = {};
+const makeElement = () => ({
+  style:{},dataset:{},hidden:false,textContent:'',children:[],
+  classList:{add(){},remove(){},toggle(){},contains(){return false}},
+  append(...items){this.children.push(...items)},prepend(...items){this.children.unshift(...items)},
+  replaceChildren(){this.children=[]},remove(){},setAttribute(){}
+});
+const document = {
+  getElementById(id){if(!elements.has(id))elements.set(id,makeElement());return elements.get(id)},
+  createElement:makeElement,querySelector(){return null},
+  addEventListener(name,callback){listeners[name]=callback}
+};
+let frame;
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game.js'),'utf8'),{
+  document,location:{search:''},requestAnimationFrame(callback){frame=callback},
+  setTimeout(){return 1},clearTimeout(){}
+});
+const el = id => elements.get(id);
+el('endless-btn').onclick();
+const clicked = new Set();
+let sawWindow = false, sawQuestion = false, bothVisible = false, gaugeBefore = 0, gaugeAfter = 0;
+for(let i=1;i<=3800;i++){
+  frame(i*100);
+  if(i===1200&&el('mode-label').textContent!=='무한 모드 · 2단계 / 다른 창')throw new Error('2분 단계 전환 실패');
+  if(i===2400&&el('mode-label').textContent!=='무한 모드 · 3단계 / 교수님 질문')throw new Error('4분 단계 전환 실패');
+  if(i===3600&&el('mode-label').textContent!=='무한 모드 · 4단계 / 종합 발표')throw new Error('6분 단계 전환 실패');
+  for(const item of el('notifications').children)if(item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
+  if(!el('stray-window').hidden){sawWindow=true;if(i<3600||i>3650)el('stray-close').onclick()}
+  if(!el('professor-question').hidden){sawQuestion=true;if(i<3600||i>3650)el('professor-question').onclick()}
+  if(i===3600)gaugeBefore=Number(el('suspicion-number').textContent);
+  if(i>=3600&&i<=3650&&!el('stray-window').hidden&&!el('professor-question').hidden)bothVisible=true;
+  if(i===3650){
+    gaugeAfter=Number(el('suspicion-number').textContent);
+    if(!el('stray-window').hidden)el('stray-close').onclick();
+    if(!el('professor-question').hidden)el('professor-question').onclick();
+  }
+}
+if(!sawWindow||!sawQuestion||!bothVisible||gaugeAfter<=gaugeBefore||el('mode-label').textContent!=='무한 모드 · 4단계 / 종합 발표'||el('time').textContent!=='06:20'||!el('overlay').hidden){
+  throw new Error(JSON.stringify({sawWindow,sawQuestion,bothVisible,gaugeBefore,gaugeAfter,mode:el('mode-label').textContent,time:el('time').textContent,overlay:el('overlay').hidden}));
+}
+console.log(JSON.stringify({phases:'1→2→3→4',sawWindow,sawQuestion,bothVisible,gaugeGain:gaugeAfter-gaugeBefore,time:el('time').textContent}));

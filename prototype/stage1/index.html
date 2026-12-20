@@ -54,11 +54,12 @@
         <div class="person seoyeon" id="seoyeon" role="img" aria-label="조원 서연"></div>
         <div class="person professor" id="professor" role="img" aria-label="교수님"></div>
         <div class="speech-bubble from-professor" id="dialogue" role="status" hidden><strong id="speaker">교수님</strong><p id="dialogue-text"></p></div>
+        <button class="professor-question" id="professor-question" type="button" aria-label="교수님 질문에 답하기" hidden><small>교수님 질문 · 클릭해서 답하기</small><strong id="professor-question-text"></strong><span>클릭해서 응답 ↗</span></button>
         <div class="name-tag seoyeon-tag">서연</div><div class="name-tag professor-tag">교수님</div>
       </div>
     </section>
   </main>
-  <div class="bottom"><div class="cue" id="cue">발표 준비 중</div><div class="controls"><span><b>← ↓ ↑ →</b> 내려오는 노트와 같은 방향키</span><span><b>클릭</b> 위험 알림만 닫기</span><span><b>X</b> 실수로 열린 창 닫기</span><span><b>PERFECT / GOOD</b> 콤보 유지</span></div></div>
+  <div class="bottom"><div class="cue" id="cue">발표 준비 중</div><div class="controls"><span><b>← ↓ ↑ →</b> 내려오는 노트와 같은 방향키</span><span><b>클릭</b> 위험 알림만 닫기</span><span><b>X</b> 실수로 열린 창 닫기</span><span><b>질문 클릭</b> 교수님께 응답</span><span><b>PERFECT / GOOD</b> 콤보 유지</span></div></div>
   <div id="toast" role="status" aria-live="polite"></div><div id="debug" hidden></div>
   <div class="overlay" id="overlay" hidden><div class="modal" id="modal"></div></div>
 </div>
