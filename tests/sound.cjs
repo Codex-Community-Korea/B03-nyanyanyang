@@ -19,7 +19,7 @@ class FakeAudioContext {
   destination = {};
   constructor(){audioContext = this;}
   createGain(){
-    const node = {gain:{value:0,setValueAtTime(){},linearRampToValueAtTime(volume){node.volume=volume},exponentialRampToValueAtTime(){}},connect(){}};
+    const node = {gain:{value:0,setValueAtTime(){},linearRampToValueAtTime(volume){node.volume=volume},exponentialRampToValueAtTime(){}},connect(output){this.output=output},disconnect(){this.output=null}};
     return node;
   }
   createBuffer(channels,length){
@@ -34,7 +34,7 @@ class FakeAudioContext {
       type:'',
       frequency:{setValueAtTime(value){this.startValue=value},exponentialRampToValueAtTime(){}},
       connect(gain){this.gain=gain},
-      start(time){tones.push({time,frequency:this.frequency.startValue,type:this.type,volume:this.gain.volume})},
+      start(time){tones.push({time,frequency:this.frequency.startValue,type:this.type,volume:this.gain.volume,master:this.gain.output})},
       stop(){}
     };
   }
@@ -93,7 +93,7 @@ let heldButton = null;
 function hitNote() {
   const note = el('rhythm-note-0');
   if (heldButton && !note.className.includes('holding')) {
-    heldButton.onpointerup();
+    heldButton.onpointerup({pointerId:1});
     heldButton = null;
   }
   if (!heldButton && note.style.display === 'grid' && Math.abs(parseFloat(note.style.top) - 78) <= 5) {
@@ -130,11 +130,15 @@ for (let round = 2; round <= 4; round++) {
   advanceFrames(1);
   openingTones.push(tones.map(tone => tone.frequency));
   if (round === 4) {
+    const previousMaster = tones[0].master;
+    if (previousMaster.output !== audioContext.destination) throw new Error('재생 중 오디오 출력이 연결되지 않았습니다.');
     el('pause-btn').onclick();
+    if (previousMaster.output) throw new Error('일시정지 후 이전 음원이 연결되어 있습니다.');
     const pausedAt = tones.length;
     advanceFrames(20);
     if (tones.length !== pausedAt) throw new Error('일시정지 중 반주가 진행됐습니다.');
-    el('pause-btn').onclick();
+    el('modal').children[3].onclick();
+    if (previousMaster.output) throw new Error('재개할 때 일시정지 전 음원이 다시 연결됐습니다.');
   }
   advanceFrames(69);
   checkLead(round,startedAt,round === 4 ? 1 : 0);

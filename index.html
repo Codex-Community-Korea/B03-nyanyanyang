@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="game" id="game">
+<div class="game" id="game" tabindex="-1" inert>
   <header class="bar">
     <div class="brand">화면 공유 중입니다 <small id="mode-label">스토리 모드 · 첫 발표</small></div>
     <div class="hud">
@@ -68,8 +68,8 @@
   </main>
   <div class="bottom"><div class="cue" id="cue">발표 준비 중</div><div class="controls"><span><b>방향키 / WASD</b> 노트 맞추기</span><span><b>길게 누르기</b> 롱노트 끝까지 유지</span><span><b>클릭</b> 위험 알림 닫기</span><span id="window-control" hidden><b>클릭</b> 다른 창 닫기</span><span id="question-control" hidden><b>클릭</b> 교수님 질문 답변</span><span><b>PERFECT / GOOD</b> 콤보 유지</span></div></div>
   <div id="toast" role="status" aria-live="polite"></div><div id="debug" hidden></div>
-  <div class="overlay" id="overlay" hidden><div class="modal" id="modal"></div></div>
 </div>
+<div class="overlay" id="overlay" hidden><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"></div></div>
 <section class="title-screen" id="title-screen" aria-label="게임 타이틀 화면">
   <div class="title-scrim"></div>
   <div class="title-content">

@@ -29,7 +29,7 @@ let heldButton = null;
 function hitNote() {
   const note = elements.get('rhythm-note-0');
   if (heldButton && !note.className.includes('holding')) {
-    heldButton.onpointerup();
+    heldButton.onpointerup({pointerId:1});
     heldButton = null;
   }
   if (!heldButton && note.style.display === 'grid' && Math.abs(parseFloat(note.style.top) - 78) <= 2) {
