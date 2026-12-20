@@ -82,19 +82,14 @@
     ['자료의 한계','자기 보고식 응답을 사용'],
     ['조사 결과','평균 수면 시간 5.8시간'],
     ['짧게 자는 학생','6시간 미만 응답이 많았다'],
-    ['주말의 변화','평일보다 늦게 자고 늦게 일어났다'],
-    ['수업 집중도','피곤한 날에 더 낮게 나타났다'],
+    ['주말의 변화와 집중도','평일보다 늦게 자고 늦게 일어났으며 피곤한 날에는 집중도가 낮았다'],
     ['과제와 수면','마감 전날 수면 시간이 줄었다'],
-    ['결과 한눈에 보기','생활 리듬 차이가 뚜렷했다'],
-    ['우리가 발견한 것','규칙적인 수면이 중요하다'],
+    ['결과 한눈에 보기','생활 리듬 차이가 뚜렷했고 규칙적인 수면이 중요했다'],
     ['시간보다 리듬','취침 시각의 차이도 살펴봤다'],
-    ['시험 기간','일정 변화가 더 크게 나타났다'],
-    ['집중이 깨지는 순간','잠이 부족할 때 더 잦았다'],
-    ['해석할 때 주의할 점','상관관계와 원인은 다르다'],
-    ['다음 조사에서','더 긴 기간을 관찰해 보고 싶다'],
+    ['시험 기간과 집중','일정 변화가 더 컸고 잠이 부족할 때 집중이 더 자주 깨졌다'],
+    ['해석과 다음 조사','상관관계와 원인은 다르므로 더 긴 기간을 관찰하고 싶다'],
     ['결론과 제안','함께 실천할 수 있는 수면 습관'],
-    ['첫 번째 제안','잠드는 시간을 일정하게 맞추기'],
-    ['두 번째 제안','밤늦은 과제 일정을 줄이기'],
+    ['첫 번째와 두 번째 제안','잠드는 시간을 일정하게 맞추고 밤늦은 과제 일정 줄이기'],
     ['세 번째 제안','잠들기 전 화면 보는 시간 줄이기'],
     ['우리 조의 결론','수면은 공부의 일부다'],
     ['감사합니다','질문 받겠습니다']
@@ -117,7 +112,7 @@
     ['조원의 역할','숫자 수정에 시간이 걸렸다','민재와 지우의 검증 순서 정리','수정값을 함께 확인했다','발표 책임을 나눴다','다음에는 중간 점검하기'],
     ['질문 대비','교수님이 다시 묻는다면?','중복 제외 기준을 말로 설명','112건의 근거를 보여 준다','한계도 솔직하게 인정','발표 뒤 질문을 기록']
   ];
-  const round2Slides = [['수면과 학습 · 다시 보기','중복 응답을 고친 두 번째 발표'],...round2Topics.flatMap(([topic,...details]) => details.map((detail,index) => [`${topic} · ${['질문','확인','발견','의미','다음'][index]}`,detail]))];
+  const round2Slides = [['수면과 학습 · 다시 보기','중복 응답을 고친 두 번째 발표'],...round2Topics.flatMap(([topic,...details],index) => (index % 2 === 0 ? [details.slice(0,2),details.slice(2,4),details.slice(4)] : [details.slice(0,2),details.slice(2)]).map(group => [topic,group.join(' · ')]))];
   const round3Topics = [
     ['검토할 질문','수면과 학습은 어떤 관계인가','수면 시간과 규칙성을 구분','설문 응답 112건을 사용','관련성과 원인은 다르다','해석의 기준을 먼저 정한다'],
     ['응답 검증','원자료 120건','중복 응답 8건 제외','유효 응답 112건','정리 기준을 함께 공개','팀원 교차 확인'],
@@ -138,7 +133,7 @@
     ['이번 분석의 의미','수면 시간을 넘어 규칙성','생활 여건과 일정도 고려','한 가지 원인으로 설명하지 않기','실천 가능한 제안 준비','최종 발표로 연결'],
     ['질의응답','검증 절차를 설명','자료의 범위를 밝힌다','모르는 것은 인정한다','질문을 다음 연구에 반영','감사합니다']
   ];
-  const round3Slides = [['수면과 학습 · 자료 검증','교수님과 함께 결과를 살펴보기'],...round3Topics.flatMap(([topic,...details]) => details.map(detail => [topic,detail]))];
+  const round3Slides = [['수면과 학습 · 자료 검증','교수님과 함께 결과를 살펴보기'],...round3Topics.flatMap(([topic,...details],index) => (index % 2 === 0 ? [details.slice(0,2),details.slice(2,4),details.slice(4)] : [details.slice(0,2),details.slice(2)]).map(group => [topic,group.join(' · ')]))];
   const round4Topics = [
     ['최종 연구 질문','대학생의 수면과 학습 경험','시간과 규칙성을 함께 분석','생활 여건도 함께 고려','네 차례 발표를 종합','실천 방향을 제안한다'],
     ['자료 정리 결과','초기 응답 120건','중복 8건을 제외','유효 응답 112건','평균 수면 6.1시간','정정 과정도 함께 공개'],
@@ -160,7 +155,7 @@
     ['최종 결론','수면과 학습의 관계 탐색','수면량과 생활 리듬 고려','개인별 상황에 맞게 실천','자료의 한계를 잊지 않기','후속 조사 방향 제안'],
     ['마치는 말','첫 조사부터 최종 발표까지','오류를 함께 수정했다','질문을 연구에 반영했다','역할을 나눠 끝까지 완성','함께 준비한 모든 조원에게 감사']
   ];
-  const round4Slides = [['수면과 학습 · 최종 발표','한 학기 동안의 연구 결과'],...round4Topics.flatMap(([topic,...details]) => details.map(detail => [topic,detail])),['연구의 다음 단계','충분한 자료를 모아 다시 검증하기'],['실천의 시작','우리 팀부터 일정에 여유를 두기'],['마지막 약속','발표가 끝나면 충분히 쉬기'],['질문과 의견','더 나은 연구를 위한 의견을 듣습니다'],['감사합니다','4조의 최종 발표를 마칩니다']];
+  const round4Slides = [['수면과 학습 · 최종 발표','한 학기 동안의 연구 결과'],...round4Topics.flatMap(([topic,...details],index) => (index % 2 === 0 ? [details.slice(0,2),details.slice(2,4),details.slice(4)] : [details.slice(0,2),details.slice(2)]).map(group => [topic,group.join(' · ')])),['연구와 실천의 다음 단계','충분한 자료를 모아 다시 검증하고 팀 일정에 여유를 두며 발표 후 충분히 쉬기'],['감사합니다','더 나은 연구를 위한 의견을 듣습니다 · 4조의 최종 발표를 마칩니다']];
   const noticePool = [
     ['학사팀','강의실 변경 공지를 확인하세요.',false],
     ['민재','야 교수 오늘도 늦음ㅋㅋ',true],
@@ -278,11 +273,15 @@
   let activeSlides = slides, activeNotices = notices, cueTotal = slides.length - 1, beatTimes = [], rhythmCycle = 0;
   const gapAt = index => {
     const progress = Math.min(index,cueTotal - 1) / Math.max(1,cueTotal - 1);
-    const firstGap = [4.6,1.9,1.6,1.3][state.round - 1];
-    const lastGap = state.round === 1 ? 2 : 1;
+    const firstGap = [4.6,3.4,3.1,2.9][state.round - 1];
+    const lastGap = [3.2,2.5,2.1,1.8][state.round - 1];
     return Math.round((firstGap - (firstGap - lastGap) * progress) * 10) / 10;
   };
-  const fallLeadAt = index => Math.max(state.round === 1 ? 2.2 : 1.1,(state.round === 1 ? 4.8 : 2) - index * (state.round === 1 ? .075 : .011));
+  const fallLeadAt = index => {
+    const progress = Math.min(index,cueTotal - 1) / Math.max(1,cueTotal - 1);
+    const firstLead = [4.8,4.4,4.1,3.8][state.round - 1];
+    return firstLead - progress;
+  };
   const directionPattern = ['left','down','up','right','down','left','up','right','left','up','down','right','up','left','right','down'];
   const directionSigns = {left:'←',down:'↓',up:'↑',right:'→'};
   const directionAt = index => directionPattern[index % directionPattern.length];
@@ -300,7 +299,7 @@
     }
     rhythmCycle = beatTimes[beatTimes.length - 1];
   }
-  const targetAt = index => index < cueTotal ? beatTimes[index] : rhythmCycle + (index - cueTotal + 1) * 2;
+  const targetAt = index => index < cueTotal ? beatTimes[index] : rhythmCycle + (index - cueTotal + 1) * gapAt(cueTotal - 1);
   const hasNextSlide = () => state.playMode === 'endless' || state.slide < cueTotal;
   const state = {mode:'title',playMode:'story',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:2,hold:null,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0};
   configureRound(1);

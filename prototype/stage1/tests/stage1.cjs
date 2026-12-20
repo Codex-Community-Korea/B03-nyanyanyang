@@ -67,14 +67,14 @@ for(let i=106;i<=135;i++) frame(i*50);
 listeners.keydown({key:'ArrowUp',code:'ArrowUp',repeat:false,preventDefault(){}});
 const perfect = elements.get('slide-count').textContent;
 const comboAfterPerfect = elements.get('combo-count').textContent;
-if(before !== '1 / 36' || good !== '2 / 36' || miss !== '3 / 36' || perfect !== '4 / 36' || comboAfterGood !== 1 || comboAfterPerfect !== 1 || gaugeBeforeSafe !== gaugeAfterSafe || safeClass !== 'notice safe' || riskClass !== 'notice risk' || !safeToast.includes('-9')) {
+if(before !== '1 / 31' || good !== '2 / 31' || miss !== '3 / 31' || perfect !== '4 / 31' || comboAfterGood !== 1 || comboAfterPerfect !== 1 || gaugeBeforeSafe !== gaugeAfterSafe || safeClass !== 'notice safe' || riskClass !== 'notice risk' || !safeToast.includes('-9')) {
   throw new Error(JSON.stringify({before,good,miss,perfect,comboAfterGood,comboAfterPerfect,gaugeBeforeSafe,gaugeAfterSafe,safeClass,riskClass,safeToast}));
 }
 console.log(JSON.stringify({before,good,miss,perfect,comboAfterGood,comboAfterPerfect,gaugeBeforeSafe,gaugeAfterSafe,safeClass,riskClass,safeToast,judge:elements.get('beat-judgement').textContent}));
 for(let i=136;i<=179;i++) frame(i*50);
 const beforeWrong = parseFloat(elements.get('suspicion-fill').style.width);
 listeners.keydown({key:'ArrowLeft',code:'ArrowLeft',repeat:false,preventDefault(){}});
-if(elements.get('slide-count').textContent !== '5 / 36' || elements.get('combo-count').textContent !== 0 || !elements.get('beat-judgement').textContent.startsWith('MISS') || elements.get('professor').style.backgroundPosition !== '66.666% 0') {
+if(elements.get('slide-count').textContent !== '5 / 31' || elements.get('combo-count').textContent !== 0 || !elements.get('beat-judgement').textContent.startsWith('MISS') || elements.get('professor').style.backgroundPosition !== '66.666% 0') {
   throw new Error('틀린 방향의 MISS·콤보 초기화·교수 표정 반응 실패');
 }
 const afterWrong = parseFloat(elements.get('suspicion-fill').style.width);
