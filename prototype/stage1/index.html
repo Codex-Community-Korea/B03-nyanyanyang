@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>화면 공유 중입니다 · 첫 발표</title>
+  <title>화면 공유 중입니다 · 발표 1–2</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,15 +22,16 @@
       <div class="pane-label"><span class="red-dot"></span> 관객에게 보이는 화면 · 발표 자료</div>
       <div class="left-stack">
         <div class="desktop" id="desktop">
-          <div class="desktop-top"><span>수면과 학습 · 4조</span><span>화면 공유 중 ●</span></div>
+          <div class="desktop-top"><span id="desktop-title">수면과 학습 · 4조</span><span>화면 공유 중 ●</span></div>
           <div class="slide">
             <div class="slide-kicker" id="slide-kicker">사회조사방법론 · 4조</div>
             <h1 id="slide-title">대학생의 수면과 학습</h1>
             <p id="slide-detail">조사 배경과 발표 목표</p>
-            <div class="slide-graphic"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div><div class="stat"><b>5.8</b><small>평균 수면 시간</small></div></div>
+            <div class="slide-graphic"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div><div class="stat"><b id="slide-stat">5.8</b><small>평균 수면 시간</small></div></div>
             <div class="slide-foot"><span>연구 발표</span><span id="slide-foot-count">01 / 36</span></div>
           </div>
           <div id="notifications" class="notifications"></div>
+          <div class="stray-window" id="stray-window" hidden><div class="stray-bar"><span id="stray-title">다른 창</span><button id="stray-close" type="button" aria-label="실수로 열린 창 닫기">×</button></div><div class="stray-content"><small>공유 중인 화면에 열린 창</small><strong id="stray-detail"></strong><span>이 창은 관객에게 보입니다.</span></div></div>
         </div>
         <div class="rhythm-console" id="rhythm-console" aria-label="방향키 슬라이드 리듬게임">
           <div class="rhythm-top"><strong>SLIDE BEAT <small>방향키로 슬라이드를 넘겨요</small></strong><span class="tempo-display" id="tempo-display">1.0× SPEED</span><div class="combo-display"><b id="combo-count">0</b><span>COMBO</span></div><button class="beat-sound" id="beat-sound" type="button" aria-label="박자 소리 끄기">♪</button></div>
@@ -57,7 +58,7 @@
       </div>
     </section>
   </main>
-  <div class="bottom"><div class="cue" id="cue">발표 준비 중</div><div class="controls"><span><b>← ↓ ↑ →</b> 내려오는 노트와 같은 방향키</span><span><b>클릭</b> 위험 알림만 닫기</span><span><b>PERFECT / GOOD</b> 콤보 유지</span></div></div>
+  <div class="bottom"><div class="cue" id="cue">발표 준비 중</div><div class="controls"><span><b>← ↓ ↑ →</b> 내려오는 노트와 같은 방향키</span><span><b>클릭</b> 위험 알림만 닫기</span><span><b>X</b> 실수로 열린 창 닫기</span><span><b>PERFECT / GOOD</b> 콤보 유지</span></div></div>
   <div id="toast" role="status" aria-live="polite"></div><div id="debug" hidden></div>
   <div class="overlay" id="overlay" hidden><div class="modal" id="modal"></div></div>
 </div>
@@ -66,7 +67,7 @@
   <div class="title-content">
     <h1 class="title-logo"><img src="assets/title-logo-imac.png" alt="화면 공유 중입니다"></h1>
     <div class="title-menu">
-      <button id="story-btn" type="button"><strong>스토리 모드</strong><span>조 편성부터 첫 발표까지 · 2분</span></button>
+      <button id="story-btn" type="button"><strong>스토리 모드</strong><span>조 편성부터 두 번째 발표까지 · 각 2분</span></button>
       <button id="endless-btn" type="button"><strong>무한 모드</strong><span>알림 러시 · 기록 도전</span></button>
     </div>
     <p class="title-hint">위험한 알림을 가리고 · 방향키로 박자를 맞춰 슬라이드를 넘겨요</p>
