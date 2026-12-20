@@ -88,22 +88,22 @@
     t += i < 8 ? 4.6 : i < 24 ? 3.6 : 2.9;
   }
   notices.sort((a,b) => a[0] - b[0]);
-  const duration = 180, rhythmUnit = .5, hitWindow = .45, perfectWindow = .16, cueTotal = slides.length - 1;
-  const rhythmSteps = [4,6,5,3.5,6.5,4.5,5.5];
+  const duration = 120, hitWindow = .45, perfectWindow = .16, cueTotal = slides.length - 1;
+  const gapAt = index => Math.max(2,Math.round((4.6 - 2.6 * Math.min(index,cueTotal - 1) / (cueTotal - 1)) * 10) / 10);
+  const fallLeadAt = index => Math.max(2.2,4.8 - index * .075);
   const directionPattern = ['left','down','up','right','down','left','up','right','left','up','down','right','up','left','right','down'];
   const directionSigns = {left:'←',down:'↓',up:'↑',right:'→'};
   const directionAt = index => directionPattern[index % directionPattern.length];
   const beatTimes = [];
   let beatClock = 0;
   for (let i = 0; i < cueTotal; i++) {
-    beatClock += rhythmSteps[i % rhythmSteps.length];
+    beatClock = Math.round((beatClock + gapAt(i)) * 10) / 10;
     beatTimes.push(beatClock);
   }
-  const beatTimeSet = new Set(beatTimes);
   const rhythmCycle = beatTimes[beatTimes.length - 1];
-  const targetAt = index => Math.floor(index / cueTotal) * rhythmCycle + beatTimes[index % cueTotal];
+  const targetAt = index => index < cueTotal ? beatTimes[index] : rhythmCycle + (index - cueTotal + 1) * 2;
   const hasNextSlide = () => state.playMode === 'endless' || state.slide < cueTotal;
-  const state = {mode:'title',playMode:'story',elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',beatPulse:-1,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1};
+  const state = {mode:'title',playMode:'story',elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',beatPulse:0,nextPulseAt:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1};
   let last = 0, toastTimer = 0, dialogueTimer = 0, audioContext = null;
 
   function initAudio() {
@@ -178,9 +178,10 @@
       const target = state.playMode === 'story' && state.slide + i >= cueTotal ? undefined : targetAt(state.slide + i);
       const away = target - state.elapsed;
       const direction = directionAt(state.slide + i);
-      note.style.display = target !== undefined && away >= -hitWindow && away <= 7.5 ? 'grid' : 'none';
+      const fallLead = fallLeadAt(state.slide + i);
+      note.style.display = target !== undefined && away >= -hitWindow && away <= fallLead ? 'grid' : 'none';
       note.style.left = `${(Object.keys(directionSigns).indexOf(direction) + .5) * 25}%`;
-      note.style.top = `${78 - away / 7.5 * 85}%`;
+      note.style.top = `${78 - away / fallLead * 85}%`;
       note.textContent = directionSigns[direction];
       note.className = `falling-note ${direction}${i === 0 ? ' current' : ''}`;
     }
@@ -193,6 +194,7 @@
       $('professor').style.backgroundPosition = state.rumor >= 70 ? '66.666% 0' : '0% 0';
     }
     $('combo-count').textContent = state.combo;
+    $('tempo-display').textContent = `${(4.6 / gapAt(state.slide)).toFixed(1)}× SPEED`;
     $('beat-judgement').textContent = judging ? state.judge : !hasNextSlide() ? '마지막 장' : '노트가 판정선에 닿으면 같은 방향키!';
     $('cue').classList.toggle('active',ready);
     $('cue').textContent = judging ? state.judge : ready ? `지금! ${directionSigns[directionAt(state.slide)]}` : !hasNextSlide() ? '마지막 장 · 발표 마무리' : '← ↓ ↑ → 노트를 맞춰 슬라이드 넘기기';
@@ -250,7 +252,7 @@
     else renderOpening();
   }
   function start(playMode='story') {
-    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',beatPulse:-1,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1});
+    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',beatPulse:0,nextPulseAt:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1});
     initAudio();
     audioContext?.resume?.();
     nextDeadline();
@@ -356,11 +358,10 @@
     const dt = Math.min(.12,(now - last) / 1000 || 0); last = now;
     if (state.mode === 'playing') {
       state.elapsed += dt * state.speed;
-      const pulse = Math.floor((state.elapsed + .000001) / rhythmUnit);
-      if (pulse !== state.beatPulse) {
-        state.beatPulse = pulse;
-        const beatTime = pulse * rhythmUnit;
-        playBeat(beatTimeSet.has(beatTime % rhythmCycle) || (beatTime > 0 && beatTime % rhythmCycle === 0));
+      if (state.elapsed >= state.nextPulseAt) {
+        playBeat(state.beatPulse % 4 === 0);
+        state.beatPulse++;
+        state.nextPulseAt = state.elapsed + (.65 - .3 * Math.min(1,state.elapsed / duration));
       }
       while (state.spawn < notices.length && state.elapsed >= notices[state.spawn][0]) {
         const n = notices[state.spawn++]; addNotice(n[1],n[2],n[3]);
