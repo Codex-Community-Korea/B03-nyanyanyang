@@ -455,10 +455,12 @@
     state.deadline = hasNextSlide() ? targetAt(state.slide) : Infinity;
   }
   function drawSlide() {
-    const [title,detail] = activeSlides[state.slide % activeSlides.length];
+    const slideIndex = state.slide % activeSlides.length;
+    const [title,detail] = activeSlides[slideIndex];
     $('slide-title').textContent = title;
     $('slide-detail').textContent = detail;
     $('slide-stat').textContent = state.round === 1 ? '5.8' : '6.1';
+    $('slide-summary').hidden = slideIndex !== 0;
     $('slide-count').textContent = state.playMode === 'endless' ? `${state.slide + 1} / ∞` : `${state.slide + 1} / ${activeSlides.length}`;
     $('slide-foot-count').textContent = state.playMode === 'endless' ? `${String(state.slide + 1).padStart(2,'0')} / ∞` : `${String(state.slide + 1).padStart(2,'0')} / ${String(activeSlides.length).padStart(2,'0')}`;
   }

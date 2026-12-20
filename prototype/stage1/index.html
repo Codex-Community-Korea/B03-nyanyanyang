@@ -13,7 +13,7 @@
     <div class="hud">
       <div class="hud-cell"><small id="time-label">남은 시간</small><b id="time">02:00</b></div>
       <div class="hud-cell suspicion"><small>웅성임 <b id="suspicion-number">0</b> / 100</small><div class="track"><i id="suspicion-fill"></i></div></div>
-      <div class="hud-cell"><small>슬라이드</small><b id="slide-count">1 / 36</b></div>
+      <div class="hud-cell"><small>슬라이드</small><b id="slide-count">1 / 31</b></div>
       <button id="pause-btn" type="button" aria-label="일시정지">Ⅱ</button>
     </div>
   </header>
@@ -25,10 +25,14 @@
           <div class="desktop-top"><span id="desktop-title">수면과 학습 · 4조</span><span>화면 공유 중 ●</span></div>
           <div class="slide">
             <div class="slide-kicker" id="slide-kicker">사회조사방법론 · 4조</div>
-            <h1 id="slide-title">대학생의 수면과 학습</h1>
-            <p id="slide-detail">조사 배경과 발표 목표</p>
-            <div class="slide-graphic"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div><div class="stat"><b id="slide-stat">5.8</b><small>평균 수면 시간</small></div></div>
-            <div class="slide-foot"><span>연구 발표</span><span id="slide-foot-count">01 / 36</span></div>
+            <div class="slide-content">
+              <h1 id="slide-title">대학생의 수면과 학습</h1>
+              <p id="slide-detail">조사 배경과 발표 목표</p>
+              <div class="slide-graphic" id="slide-summary">
+                <div class="stat"><small>조사 평균 수면 시간</small><span><b id="slide-stat">5.8</b>시간</span></div>
+              </div>
+            </div>
+            <div class="slide-foot"><span>연구 발표</span><span id="slide-foot-count">01 / 31</span></div>
           </div>
           <div id="notifications" class="notifications"></div>
           <div class="stray-window" id="stray-window" hidden><div class="stray-bar"><span id="stray-title">다른 창</span><button id="stray-close" type="button" aria-label="실수로 열린 창 닫기">×</button></div><div class="stray-content"><small>공유 중인 화면에 열린 창</small><strong id="stray-detail"></strong><span>이 창은 관객에게 보입니다.</span></div></div>
