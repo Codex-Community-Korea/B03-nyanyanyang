@@ -1,5 +1,11 @@
 # 화면 공유 중입니다 구현 명세
 
+## 적용 범위
+
+이 문서의 아래 계약과 `tests/game.test.js`는 저장소 **루트의 기존 3라운드 게임**에 적용한다. 새 대학 발표 프로토타입은 [prototype/stage1](prototype/stage1)에 독립 실행 가능한 `index.html`, `style.css`, `game.js`, `assets/`, `tests/`, `README.md`를 둔다. 프로토타입은 일반 스크립트와 상대 경로만 사용해 `file://`에서 실행하며, 스토리 모드는 현재 첫 발표 3분, 무한 모드는 웅성임 100까지 이어진다. 두 버전을 하나의 API나 데이터 형식으로 결합한 것으로 취급하지 않는다.
+
+새 게임의 목표는 대학 한 학기 4라운드다. 현재는 첫 발표만 구현했으며 도입 대화, 교수님 질문을 포함한 후속 라운드, 조원 서사와 엔딩의 상세 명세는 구현 전에 확정한다. 프로토타입 테스트는 `node prototype/stage1/tests/stage1.cjs`와 `node prototype/stage1/tests/endless.cjs`로 실행한다.
+
 [plan.md](plan.md)의 기획을 구현하는 데 필요한 파일, 공개 이름, 자료형과 판정 기준을 정한다. 표의 자료형은 문서용 표기이며 구현은 순수 JavaScript로 작성한다.
 
 ## 실행과 파일
