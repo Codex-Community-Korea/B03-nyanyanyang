@@ -60,6 +60,9 @@ if (!elements.get('dialogue').hidden) throw new Error('교수님 반응 이후 �
 for(let i=52;i<=105;i++) frame(i*50);
 const riskClass = elements.get('notifications').children[0].className;
 const miss = elements.get('slide-count').textContent;
+if (elements.get('lower-feedback').hidden || !elements.get('lower-feedback-text').textContent.includes('타이밍') || Number(elements.get('suspicion-number').textContent) < 3) {
+  throw new Error('자동 MISS 웅성임 및 교수님 피드백 실패');
+}
 for(let i=106;i<=135;i++) frame(i*50);
 listeners.keydown({key:'ArrowUp',code:'ArrowUp',repeat:false,preventDefault(){}});
 const perfect = elements.get('slide-count').textContent;
@@ -69,7 +72,10 @@ if(before !== '1 / 36' || good !== '2 / 36' || miss !== '3 / 36' || perfect !== 
 }
 console.log(JSON.stringify({before,good,miss,perfect,comboAfterGood,comboAfterPerfect,gaugeBeforeSafe,gaugeAfterSafe,safeClass,riskClass,safeToast,judge:elements.get('beat-judgement').textContent}));
 for(let i=136;i<=179;i++) frame(i*50);
+const beforeWrong = parseFloat(elements.get('suspicion-fill').style.width);
 listeners.keydown({key:'ArrowLeft',code:'ArrowLeft',repeat:false,preventDefault(){}});
 if(elements.get('slide-count').textContent !== '5 / 36' || elements.get('combo-count').textContent !== 0 || !elements.get('beat-judgement').textContent.startsWith('MISS') || elements.get('professor').style.backgroundPosition !== '66.666% 0') {
   throw new Error('틀린 방향의 MISS·콤보 초기화·교수 표정 반응 실패');
 }
+const afterWrong = parseFloat(elements.get('suspicion-fill').style.width);
+if (Math.abs(afterWrong - beforeWrong - 3) > .000001 || elements.get('lower-feedback').hidden) throw new Error('틀린 방향 MISS +3 및 교수님 말풍선 실패');

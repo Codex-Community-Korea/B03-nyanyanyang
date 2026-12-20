@@ -113,7 +113,7 @@
 .lane-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none;height:43px}.lane-buttons button{border:3px solid #425b71;border-radius:0;background:#bcebf9;color:#31536b;font-size:25px;line-height:1;box-shadow:3px 3px 0 #9ab4c1}.lane-buttons button:nth-child(2){background:#f8b9d2}.lane-buttons button:nth-child(3){background:#dbf6b9}.lane-buttons button:nth-child(4){background:#ffedaa}.lane-buttons button:hover,.lane-buttons button:focus-visible{filter:brightness(1.1);transform:translateY(-2px)}.lane-buttons button:active{transform:translateY(2px);box-shadow:1px 1px 0 #9ab4c1}.lane-buttons button.flash{animation:laneFlash .28s steps(2,end)}
 .rhythm-footer{display:flex;align-items:center;gap:12px;flex:none;min-height:16px;color:#5d7586;font-size:9px;white-space:nowrap}.rhythm-footer span:first-child{color:#bd8d22}.rhythm-footer span:nth-child(2){color:#3e91aa}.rhythm-footer #beat-judgement{margin-left:auto;overflow:hidden;text-overflow:ellipsis;color:#4d6478}
 .judgement-popup{position:absolute;z-index:7;top:36%;left:50%;transform:translate(-50%,-50%) scale(.7);font-size:clamp(26px,3vw,46px);font-weight:bold;letter-spacing:2px;opacity:0;pointer-events:none;text-shadow:3px 3px 0 #173451,0 0 18px currentColor}.judgement-popup.visible{opacity:1;animation:judgementPop .5s steps(4,end)}.judgement-popup.perfect{color:#ffe56c}.judgement-popup.good{color:#7ee7ff}.judgement-popup.miss{color:#ff83a8}
-.rhythm-sparks{position:absolute;z-index:6;left:50%;top:78%;width:0;height:0;pointer-events:none}.rhythm-sparks i{position:absolute;left:-3px;top:-10px;width:6px;height:20px;background:#fff6a8;opacity:0;transform:rotate(calc(var(--ray)*45deg)) translateY(-32px)}.rhythm-sparks i:nth-child(1){--ray:0}.rhythm-sparks i:nth-child(2){--ray:1}.rhythm-sparks i:nth-child(3){--ray:2}.rhythm-sparks i:nth-child(4){--ray:3}.rhythm-sparks i:nth-child(5){--ray:4}.rhythm-sparks i:nth-child(6){--ray:5}.rhythm-sparks i:nth-child(7){--ray:6}.rhythm-sparks i:nth-child(8){--ray:7}.fx-perfect .rhythm-sparks i{animation:sparkBurst .55s steps(4,end)}.fx-good .rhythm-sparks i{animation:sparkBurst .4s steps(3,end);background:#9ceaff}.fx-perfect .rhythm-board{animation:perfectFlash .5s steps(3,end)}.fx-good .rhythm-board{animation:goodFlash .4s steps(3,end)}.fx-miss .rhythm-board{animation:missShake .32s steps(3,end)}.room.reaction-perfect{box-shadow:0 0 0 5px #ffe26f,0 0 28px #ffe26f9a}.room.reaction-miss{box-shadow:0 0 0 5px #ff83a8,0 0 24px #ff83a88a}
+.rhythm-sparks{position:absolute;z-index:6;left:50%;top:78%;width:0;height:0;pointer-events:none}.rhythm-sparks i{position:absolute;left:-3px;top:-10px;width:6px;height:20px;background:#fff6a8;opacity:0;transform:rotate(calc(var(--ray)*45deg)) translateY(-32px)}.rhythm-sparks i:nth-child(1){--ray:0}.rhythm-sparks i:nth-child(2){--ray:1}.rhythm-sparks i:nth-child(3){--ray:2}.rhythm-sparks i:nth-child(4){--ray:3}.rhythm-sparks i:nth-child(5){--ray:4}.rhythm-sparks i:nth-child(6){--ray:5}.rhythm-sparks i:nth-child(7){--ray:6}.rhythm-sparks i:nth-child(8){--ray:7}.fx-perfect .rhythm-sparks i{animation:sparkBurst .55s steps(4,end)}.fx-good .rhythm-sparks i{animation:sparkBurst .4s steps(3,end);background:#9ceaff}.fx-perfect .rhythm-board{animation:perfectFlash .5s steps(3,end)}.fx-good .rhythm-board{animation:goodFlash .4s steps(3,end)}.room.reaction-perfect{box-shadow:0 0 0 5px #ffe26f,0 0 28px #ffe26f9a}.room.reaction-miss{box-shadow:0 0 0 5px #ff83a8,0 0 24px #ff83a88a}
 @keyframes judgementPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.65)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}@keyframes sparkBurst{0%{opacity:1;transform:rotate(calc(var(--ray)*45deg)) translateY(-8px)}100%{opacity:0;transform:rotate(calc(var(--ray)*45deg)) translateY(-82px)}}@keyframes perfectFlash{50%{box-shadow:inset 0 0 50px #ffe26fa8,0 0 22px #ffe26f}}@keyframes goodFlash{50%{box-shadow:inset 0 0 36px #61d0f288}}@keyframes missShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}@keyframes laneFlash{50%{filter:brightness(1.8);box-shadow:0 0 16px #fff}}
 @media(max-width:700px){.left-stack{grid-template-rows:47% 53%}.rhythm-console{padding:5px 7px;gap:4px}.rhythm-board{min-height:110px}.rhythm-top>strong{font-size:12px}.rhythm-top>strong small{font-size:8px}.combo-display b{font-size:20px}.lane-buttons{height:36px}.lane-buttons button{font-size:19px}.rhythm-footer{font-size:8px;gap:6px}}
 @media(prefers-reduced-motion:reduce){.fx-perfect .rhythm-sparks i,.fx-good .rhythm-sparks i{display:none}}
@@ -124,3 +124,52 @@
 #question-text{display:block;font-size:clamp(12px,1.15vw,16px);line-height:1.5;margin:7px 0;word-break:keep-all}
 #question-time{display:block;background:#fff0a8;color:#405a72;padding:5px 7px;font-size:11px;line-height:1.4}
 #question-bubble:hover,#question-bubble:focus-visible{outline:3px solid #61d0f2;outline-offset:2px}
+
+.game {
+  --mistake-red: #c52843;
+}
+
+.desktop.fx-miss, .rhythm-console.fx-miss {
+  outline: 3px solid var(--mistake-red);
+  outline-offset: -3px;
+  box-shadow: 0 0 0 5px #ff83a8, 0 0 24px #ff83a88a;
+  animation: missShake .32s steps(3,end);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop.fx-miss, .rhythm-console.fx-miss { animation: none; }
+}
+
+.speech-bubble.mistake-feedback {
+  top: auto;
+  bottom: 16%;
+  left: 4%;
+  width: 44%;
+  max-width: 220px;
+  min-height: 0;
+  padding: 7px 10px;
+  pointer-events: none;
+}
+
+.speech-bubble.mistake-feedback.from-professor {
+  left: auto;
+  right: 4%;
+}
+
+.mistake-feedback strong {
+  color: var(--mistake-red);
+}
+
+.mistake-feedback p {
+  margin-top: 3px;
+  font-size: 12px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.mistake-feedback::after {
+  bottom: -7px;
+  width: 11px;
+  height: 11px;
+  border-width: 1px;
+}

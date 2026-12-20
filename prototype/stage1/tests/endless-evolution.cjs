@@ -21,9 +21,26 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game.js'),'utf8'),{
 const el = id => elements.get(id);
 el('endless-btn').onclick();
 const clicked = new Set();
+const arrows = {'←':'left','↓':'down','↑':'up','→':'right'};
+let heldButton = null;
+function hitNote() {
+  const note = el('rhythm-note-0');
+  if (heldButton && !note.className.includes('holding')) {
+    heldButton.onpointerup();
+    heldButton = null;
+  }
+  if (!heldButton && note.style.display === 'grid' && Math.abs(parseFloat(note.style.top) - 78) <= 5) {
+    const button = el("key-" + arrows[note.textContent]);
+    if (note.className.includes('long')) {
+      heldButton = button;
+      button.onpointerdown({preventDefault(){},pointerId:1});
+    } else button.onclick();
+  }
+}
 let sawWindow = false, sawQuestion = false, bothVisible = false, gaugeBefore = 0, gaugeAfter = 0;
 for(let i=1;i<=3800;i++){
   frame(i*50);
+  hitNote();
   if(i===1200&&el('mode-label').textContent!=='무한 모드 · 2단계 / 다른 창')throw new Error('2분 단계 전환 실패');
   if(i===2400&&el('mode-label').textContent!=='무한 모드 · 3단계 / 교수님 질문')throw new Error('4분 단계 전환 실패');
   if(i===3600&&el('mode-label').textContent!=='무한 모드 · 4단계 / 종합 발표')throw new Error('6분 단계 전환 실패');
