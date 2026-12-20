@@ -23,7 +23,7 @@
     {chapter:'4월 · 팀 회의',speaker:'서연',line:'괜찮아. 서로 탓하지 말자. 민재는 응답을 다시 정리하고, 지우는 수정된 숫자로 그래프를 바꿔 줘.',focus:'seoyeon',pose:1},
     {chapter:'5월 · 두 번째 발표 전날',speaker:'나',line:'중복 응답을 뺀 자료로 발표를 새로 만들었다. 이번에는 수면 시간뿐 아니라 규칙성까지 비교한다.'},
     {chapter:'5월 · 두 번째 발표 전날',speaker:'민재',line:'내가 검증표를 띄워 놨어. 대신 다른 창도 켜져 있으니까 화면 공유할 때 조심해.',focus:'minjae',pose:1},
-    {chapter:'ROUND 02 · 조작 추가',speaker:'지우',line:'실수로 다른 창이 PPT 위에 뜨면 창 오른쪽 위 X를 눌러 닫아 줘. 그대로 두면 관객에게 보여!',focus:'jiwoo',pose:1,tip:'다른 창의 X 클릭'},
+    {chapter:'ROUND 02 · 조작 추가',speaker:'지우',line:'실수로 다른 창이 PPT 위에 뜨면 창 아무 곳이나 눌러 닫아 줘. 그대로 두면 관객에게 보여!',focus:'jiwoo',pose:1,tip:'다른 창 클릭'},
     {chapter:'ROUND 02 · 조작 추가',speaker:'서연',line:'이번에는 노트가 처음부터 더 빠르고 끝으로 갈수록 더 촘촘해져. 방향키와 화면 둘 다 봐 줘!',focus:'seoyeon',pose:3,tip:'빠른 4방향 노트'},
     {chapter:'5월 · 두 번째 발표',speaker:'교수님',line:'4조, 수정한 자료를 보여 주세요. 어떤 응답을 제외했는지도 설명해 주시고요.',focus:'professor',pose:1}
   ];
@@ -34,7 +34,7 @@
     {chapter:'6월 · 팀 회의',speaker:'서연',line:'질문 목록부터 같이 만들어 보자. 민재 혼자 답할 필요 없어.',focus:'seoyeon',pose:1},
     {chapter:'6월 · 발표 전날',speaker:'나',line:'질문을 예상하며 서로 답해 봤다. 어느새 키보드 옆에는 답변 메모 대신 빈 커피잔이 쌓였다.'},
     {chapter:'6월 · 발표 당일',speaker:'민재',line:'자료를 다 확인했어. 근데 수면 연구하면서 밤샌 건 교수님께 비밀이야.',focus:'minjae',pose:0},
-    {chapter:'ROUND 03 · 조작 추가',speaker:'지우',line:'창은 계속 X로 닫아 줘. 이제 교수님 질문도 오른쪽에 나오면 5초 안에 클릭해서 답해야 해!',focus:'jiwoo',pose:1,tip:'창 X · 교수님 질문 클릭'},
+    {chapter:'ROUND 03 · 조작 추가',speaker:'지우',line:'다른 창은 아무 곳이나 눌러 닫아 줘. 이제 교수님 질문도 오른쪽에 나오면 5초 안에 클릭해서 답해야 해!',focus:'jiwoo',pose:1,tip:'창 클릭 · 교수님 질문 클릭'},
     {chapter:'6월 · 세 번째 발표',speaker:'교수님',line:'4조, 시작하세요. 이번에는 중간에 몇 가지 확인하겠습니다.',focus:'professor',pose:1}
   ];
   const round4Scenes = [
@@ -44,7 +44,7 @@
     {chapter:'6월 · 마지막 회의',speaker:'지우',line:'파일은 최종_진짜최종_발표용.pptx. 비슷한 이름은 다 지워 뒀어.',focus:'jiwoo',pose:1},
     {chapter:'6월 · 발표 직전',speaker:'서연',line:'알림도 껐지? 오늘만 끝나면 종강이야.',focus:'seoyeon',pose:1},
     {chapter:'6월 · 발표 직전',speaker:'민재',line:'당연하지. …어? 방금 내 노트북에서 무슨 소리 난 거 아니지?',focus:'minjae',pose:2},
-    {chapter:'ROUND 04 · 최종 발표',speaker:'지우',line:'오늘은 열린 창도 닫고 교수님 질문에도 답해야 해. 방향키 판정도 놓치지 말자!',focus:'jiwoo',pose:1,tip:'창 X · 교수님 질문 클릭'},
+    {chapter:'ROUND 04 · 최종 발표',speaker:'지우',line:'오늘은 열린 창도 닫고 교수님 질문에도 답해야 해. 방향키 판정도 놓치지 말자!',focus:'jiwoo',pose:1,tip:'창 클릭 · 교수님 질문 클릭'},
     {chapter:'6월 · 최종 발표',speaker:'교수님',line:'4조, 한 학기 동안 준비한 연구를 보여 주세요.',focus:'professor',pose:1}
   ];
   const endingScenes = [
@@ -359,8 +359,6 @@
     } else if (kind === 'good') {
       playTone(587,.13,.07,'triangle');
       playTone(784,.15,.045,'sine',784,.055);
-    } else if (kind === 'miss') {
-      playTone(185,.21,.11,'sawtooth',75);
     } else if (kind === 'rumor') {
       if (!state.soundOn || !audioContext || !audioMaster || audioContext.currentTime < nextRumorAudioAt) return;
       try {
@@ -465,7 +463,7 @@
     $('slide-foot-count').textContent = state.playMode === 'endless' ? `${String(state.slide + 1).padStart(2,'0')} / ∞` : `${String(state.slide + 1).padStart(2,'0')} / ${String(activeSlides.length).padStart(2,'0')}`;
   }
   function showJudgement(kind,label) {
-    playEffect(kind);
+    if (kind !== 'miss') playEffect(kind);
     state.judge = label;
     state.judgeUntil = state.elapsed + .9;
     state.reaction = kind;
@@ -769,7 +767,6 @@
     state.misses++;
     if (state.rumor < 100) {
       state.rumor = Math.min(100,state.rumor + 3);
-      playEffect('rumor');
     }
     showMistakeFeedback('lower',label.includes('방향') ? '다른 방향을 눌렀네요! · 웅성임 +3' : '슬라이드 타이밍을 놓쳤네요! · 웅성임 +3');
     state.combo = 0;
@@ -955,6 +952,10 @@
     if (state.mode !== 'opening') return;
     if (activeScenes === endingScenes) showTitle();
     else start('story',activeScenes === openingScenes ? 1 : state.round + 1);
+  };
+  $('stray-window').onclick = closeStrayWindow;
+  $('stray-window').onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') {e.preventDefault();closeStrayWindow();}
   };
   $('stray-close').onclick = closeStrayWindow;
   $('question-bubble').onclick = closeQuestion;
