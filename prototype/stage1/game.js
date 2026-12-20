@@ -301,27 +301,79 @@
   }
   const targetAt = index => index < cueTotal ? beatTimes[index] : rhythmCycle + (index - cueTotal + 1) * 2;
   const hasNextSlide = () => state.playMode === 'endless' || state.slide < cueTotal;
-  const state = {mode:'title',playMode:'story',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',beatPulse:0,nextPulseAt:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionDeadline:0,questionMisses:0};
+  const state = {mode:'title',playMode:'story',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0};
   configureRound(1);
-  let last = 0, toastTimer = 0, dialogueTimer = 0, audioContext = null;
+  let last = 0, toastTimer = 0, dialogueTimer = 0, audioContext = null, audioMaster = null;
 
   function initAudio() {
     if (audioContext) return;
     const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
-    if (Context) try { audioContext = new Context(); } catch (_) {}
+    if (Context) try {
+      audioContext = new Context();
+      audioMaster = audioContext.createGain();
+      audioMaster.gain.value = state.soundOn ? .42 : 0;
+      audioMaster.connect(audioContext.destination);
+    } catch (_) { audioContext = null; audioMaster = null; }
   }
-  function playBeat(strong) {
-    if (!state.soundOn || !audioContext) return;
+  function playTone(frequency,seconds,volume,type='triangle',endFrequency=frequency,delay=0) {
+    if (!state.soundOn || !audioContext || !audioMaster) return;
     try {
       const osc = audioContext.createOscillator();
       const gain = audioContext.createGain();
-      osc.type = 'square';
-      osc.frequency.value = strong ? 880 : 520;
-      gain.gain.setValueAtTime(.026,audioContext.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime + .055);
-      osc.connect(gain); gain.connect(audioContext.destination);
-      osc.start(); osc.stop(audioContext.currentTime + .06);
+      const at = audioContext.currentTime + delay;
+      osc.type = type;
+      osc.frequency.setValueAtTime(frequency,at);
+      if (endFrequency !== frequency) osc.frequency.exponentialRampToValueAtTime(endFrequency,at + seconds);
+      gain.gain.setValueAtTime(.0001,at);
+      gain.gain.linearRampToValueAtTime(volume,at + Math.min(.012,seconds / 4));
+      gain.gain.exponentialRampToValueAtTime(.0001,at + seconds);
+      osc.connect(gain); gain.connect(audioMaster);
+      osc.start(at); osc.stop(at + seconds + .01);
     } catch (_) {}
+  }
+  const round1Lead = [523,0,659,0,784,659,587,0,698,0,784,0,880,784,659,0];
+  const round2Lead = [392,523,587,784,440,587,659,880,349,440,523,698,392,494,587,784];
+  const roots = [131,175,110,147];
+  function playGroove(beat) {
+    const fast = state.round >= 2 || (state.playMode === 'endless' && state.endlessPhase >= 2);
+    const step = beat % 8;
+    const root = roots[Math.floor(beat / (fast ? 16 : 32)) % roots.length];
+    if (step === 0 || step === 4 || (fast && step === 3)) playTone(fast ? 150 : 125,.14,fast ? .19 : .13,'sine',45);
+    if (step === 2 || step === 6) {
+      playTone(fast ? 240 : 200,.085,fast ? .055 : .032,'sawtooth',92);
+      playTone(1100,.025,fast ? .018 : .012,'square');
+    }
+    if (fast || step % 2 === 0) playTone(fast ? 1800 : 1450,.018,fast ? .012 : .008,'square');
+    if (step === 0 || step === 4 || (fast && step === 6)) playTone(root,.23,fast ? .052 : .036,fast ? 'sawtooth' : 'triangle');
+    const melody = (fast ? round2Lead : round1Lead)[beat % 16];
+    if (melody) playTone(melody,fast ? .12 : .18,fast ? .027 : .032,fast ? 'square' : 'triangle');
+  }
+  function playEffect(kind) {
+    if (kind === 'perfect') {
+      playTone(659,.16,.095,'triangle');
+      playTone(988,.19,.075,'triangle',988,.045);
+      playTone(1319,.22,.06,'sine',1319,.09);
+    } else if (kind === 'good') {
+      playTone(587,.13,.07,'triangle');
+      playTone(784,.15,.045,'sine',784,.055);
+    } else if (kind === 'miss') {
+      playTone(185,.21,.11,'sawtooth',75);
+    } else if (kind === 'window') {
+      playTone(330,.12,.065,'square',262);
+      playTone(262,.13,.05,'square',196,.12);
+    } else if (kind === 'close') {
+      playTone(523,.08,.055,'triangle');
+      playTone(784,.12,.05,'triangle',784,.07);
+    } else if (kind === 'finish') {
+      [523,659,784,1047].forEach((note,i) => playTone(note,.22,.055,'triangle',note,i * .09));
+    } else if (kind === 'fail') {
+      [220,165,110].forEach((note,i) => playTone(note,.24,.065,'sawtooth',note,i * .1));
+    }
+  }
+  function musicTime(note,step) {
+    const begin = note === 0 ? 0 : targetAt(note - 1);
+    const end = targetAt(note);
+    return begin + (end - begin) * step / (state.round >= 2 ? 4 : 8);
   }
 
   function say(name,line,seconds=5) {
@@ -357,6 +409,7 @@
     $('slide-foot-count').textContent = state.playMode === 'endless' ? `${String(state.slide + 1).padStart(2,'0')} / ∞` : `${String(state.slide + 1).padStart(2,'0')} / ${String(activeSlides.length).padStart(2,'0')}`;
   }
   function showJudgement(kind,label) {
+    playEffect(kind);
     state.judge = label;
     state.judgeUntil = state.elapsed + .9;
     state.reaction = kind;
@@ -421,6 +474,7 @@
   function showTitle() {
     state.mode = 'title';
     $('question-bubble').hidden = true;
+    $('professor-question').hidden = true;
     $('overlay').hidden = true;
     $('title-screen').hidden = false;
     $('opening-screen').hidden = true;
@@ -475,7 +529,7 @@
     renderOpening();
   }
   function start(playMode='story',round=1) {
-    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',beatPulse:0,nextPulseAt:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionDeadline:0,questionMisses:0});
+    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0});
     configureRound(round);
     initAudio();
     audioContext?.resume?.();
@@ -485,12 +539,13 @@
     $('question-bubble').hidden = true;
     $('window-control').hidden = playMode !== 'story' || round < 2;
     $('question-control').hidden = playMode !== 'story' || round < 3;
+    $('professor-question').hidden = true;
     clearTimeout(toastTimer);
     $('toast').textContent = '';
     $('overlay').hidden = true;
     $('title-screen').hidden = true;
     $('opening-screen').hidden = true;
-    $('mode-label').textContent = playMode === 'endless' ? '무한 모드 · 기록 도전' : `스토리 모드 · ${roundNames[round - 1]} 발표`;
+    $('mode-label').textContent = playMode === 'endless' ? '무한 모드 · 1단계 / 알림' : `스토리 모드 · ${roundNames[round - 1]} 발표`;
     $('desktop-title').textContent = ['수면과 학습 · 4조','수면과 학습 · 수정 발표 · 4조','수면과 학습 · 결과 검증 · 4조','수면과 학습 · 최종 발표 · 4조'][round - 1];
     $('slide-kicker').textContent = ['사회조사방법론 · 4조','사회조사방법론 · 수정 자료 · 4조','사회조사방법론 · 자료 검증 · 4조','사회조사방법론 · 최종 연구 · 4조'][round - 1];
     $('cue').textContent = '내려오는 방향 노트를 맞추기';
@@ -541,13 +596,14 @@
     [101,'다운로드','중복응답_삭제전.csv']
   ];
   function openStrayWindow() {
-    const windows = state.round === 2 ? strayWindows : state.round === 3 ? round3Windows : round4Windows;
-    const [,title,detail] = windows[state.windowIndex];
+    const windows = state.playMode === 'endless' || state.round === 2 ? strayWindows : state.round === 3 ? round3Windows : round4Windows;
+    const [,title,detail] = windows[state.windowIndex % windows.length];
     state.windowOpen = true;
     state.windowAge = 0;
     $('stray-title').textContent = title;
     $('stray-detail').textContent = detail;
     $('stray-window').hidden = false;
+    playEffect('window');
     toast('다른 창이 발표 화면 위에 열렸습니다!');
   }
   function closeStrayWindow() {
@@ -555,6 +611,8 @@
     state.windowOpen = false;
     $('stray-window').hidden = true;
     state.windowIndex++;
+    if (state.playMode === 'endless') state.nextWindowAt = state.elapsed + (state.endlessPhase >= 4 ? 13 : 22);
+    playEffect('close');
     toast('다른 창을 닫았습니다.');
   }
   function openQuestion() {
@@ -567,14 +625,57 @@
     $('question-text').textContent = question;
     $('question-bubble').hidden = false;
     $('question-time').textContent = `${(state.questionDeadline - state.elapsed).toFixed(1)}초 · 클릭하여 답변`;
+    playEffect('window');
   }
   function closeQuestion() {
-    if (state.mode !== 'playing' || !state.questionOpen || state.elapsed >= state.questionDeadline) return;
+    if (state.mode !== 'playing' || state.playMode !== 'story' || !state.questionOpen || state.elapsed >= state.questionDeadline) return;
     const questions = state.round === 3 ? round3Questions : round4Questions;
     const [,,answer] = questions[state.questionIndex++];
     state.questionOpen = false;
     $('question-bubble').hidden = true;
     toast(`답변: ${answer}`);
+    playEffect('close');
+  }
+  const professorQuestions = [
+    '중복 응답은 어떤 기준으로 제외했나요?',
+    '평균만 보면 개인차를 놓치지 않나요?',
+    '수면과 집중이 원인 관계라고 할 수 있나요?',
+    '표본이 전체 학생을 대표하나요?',
+    '수정 전 그래프와 차이가 나는 이유는요?'
+  ];
+  function openProfessorQuestion() {
+    state.questionOpen = true;
+    state.questionAge = 0;
+    clearTimeout(dialogueTimer);
+    $('dialogue').hidden = true;
+    $('professor-question-text').textContent = professorQuestions[state.questionIndex % professorQuestions.length];
+    $('professor-question').hidden = false;
+    playEffect('window');
+    toast('교수님이 질문했습니다. 말풍선을 클릭해 답하세요!');
+  }
+  function closeProfessorQuestion() {
+    if (state.mode !== 'playing' || state.playMode !== 'endless' || !state.questionOpen) return;
+    state.questionOpen = false;
+    $('professor-question').hidden = true;
+    state.questionIndex++;
+    state.nextQuestionAt = state.elapsed + (state.endlessPhase >= 4 ? 13 : 22);
+    playEffect('close');
+    toast('교수님 질문에 답했습니다.');
+  }
+  const endlessPhaseNames = ['','알림','다른 창','교수님 질문','종합 발표'];
+  function updateEndlessPhase() {
+    const phase = Math.min(4,Math.floor((state.elapsed + .0001) / duration) + 1);
+    if (phase === state.endlessPhase) return;
+    state.endlessPhase = phase;
+    if (phase === 4) {
+      state.nextWindowAt = Math.min(state.nextWindowAt,state.elapsed + 3);
+      state.nextQuestionAt = Math.min(state.nextQuestionAt,state.elapsed + 3);
+    }
+    $('mode-label').textContent = `무한 모드 · ${phase}단계 / ${endlessPhaseNames[phase]}`;
+    $('window-control').hidden = phase < 2;
+    $('question-control').hidden = phase < 3;
+    toast(phase === 2 ? '2단계 · 다른 창이 열리기 시작합니다!' : phase === 3 ? '3단계 · 교수님 질문이 등장합니다!' : '4단계 · 창과 질문이 더 자주 겹칩니다!');
+    playEffect('window');
   }
   function missNote(label='MISS · 노트를 놓쳤어요') {
     if (!hasNextSlide()) return;
@@ -617,15 +718,18 @@
     state.mode = failure ? 'failed' : 'result';
     state.questionOpen = false;
     $('question-bubble').hidden = true;
+    $('professor-question').hidden = true;
     for (const n of state.notices) if (n.risk && n.visibleTime >= 1 && !state.seen.includes(n.message)) state.seen.push(n.message);
     const seen = state.seen.join(' / ') || '없음';
     if (state.playMode === 'endless') {
+      playEffect('fail');
       const survived = Math.floor(state.elapsed);
       const time = `${String(Math.floor(survived / 60)).padStart(2,'0')}:${String(survived % 60).padStart(2,'0')}`;
       modal('무한 모드 · 기록 종료',`버틴 시간 ${time}`,`최고 콤보 ${state.maxCombo} · 넘긴 슬라이드 ${state.slide + 1}장 · PERFECT ${state.perfect} / GOOD ${state.good} / MISS ${state.misses} · 들킨 문구: ${seen}`,'다시 도전',() => start('endless'));
       return;
     }
     if (failure) {
+      playEffect('fail');
       const line = state.round === 2 ? '방금 화면에 다른 창이 떴는데요?' : state.round >= 3 ? '잠시 발표를 멈추고 화면을 확인해 주세요.' : '잠깐, 방금 그거 뭐죠?';
       say('교수님',line,0);
       modal(`ROUND 0${state.round} · 발표 중단`,line,`웅성임이 100이 되었습니다.\n들킨 문구: ${seen}`,'이 발표 다시 하기',() => start('story',state.round));
@@ -633,6 +737,7 @@
     }
     const score = Math.max(0,Math.round(100 - state.rumor * .35 - state.misses * 2 - state.good * .6 - state.mistakes * 9));
     const grade = score >= 95 ? 'A+' : score >= 90 ? 'A0' : score >= 85 ? 'B+' : score >= 75 ? 'B0' : score >= 65 ? 'C+' : score >= 55 ? 'C0' : score >= 45 ? 'D+' : score >= 35 ? 'D0' : 'F';
+    playEffect(score >= 55 ? 'finish' : 'fail');
     const questionResult = state.round >= 3 ? ` · 질문 미응답 ${state.questionMisses}회` : '';
     modal(`ROUND 0${state.round} · 발표 완료`,`학점 ${grade} · ${score}점`,`최고 콤보 ${state.maxCombo} · PERFECT ${state.perfect} / GOOD ${state.good} / MISS ${state.misses} · 안전 알림 오처리 ${state.mistakes}회${questionResult}\n들킨 문구: ${seen}`,state.round === 4 ? '엔딩 보기 ▶' : '다음 이야기 ▶',showBetween);
   }
@@ -640,18 +745,21 @@
     const dt = Math.min(.12,(now - last) / 1000 || 0); last = now;
     if (state.mode === 'playing') {
       state.elapsed += dt * state.speed;
-      if (state.elapsed >= state.nextPulseAt) {
-        playBeat(state.beatPulse % 4 === 0);
-        state.beatPulse++;
-        state.nextPulseAt = state.elapsed + (state.round === 1 ? .65 - .3 * Math.min(1,state.elapsed / duration) : .4 - .17 * Math.min(1,state.elapsed / duration));
+      if (state.playMode === 'endless') updateEndlessPhase();
+      let lastMusicBeat = -1, skipped = 0;
+      while (state.elapsed + .0001 >= musicTime(state.musicNote,state.musicStep) && skipped++ < 1000) {
+        lastMusicBeat = state.musicBeat++;
+        state.musicStep++;
+        if (state.musicStep >= (state.round >= 2 ? 4 : 8)) {state.musicStep = 0;state.musicNote++;}
       }
+      if (lastMusicBeat >= 0) playGroove(lastMusicBeat);
       while (state.spawn < activeNotices.length && state.elapsed >= activeNotices[state.spawn][0]) {
         const n = activeNotices[state.spawn++]; addNotice(n[1],n[2],n[3]);
       }
       if (state.playMode === 'endless') while (state.elapsed >= state.endlessNoticeAt) {
         const n = noticePool[(state.endlessNoticeIndex++ + 5) % noticePool.length];
         addNotice(n[0],n[1],n[2]);
-        state.endlessNoticeAt += Math.max(1.3,3.1 - state.elapsed / 450);
+        state.endlessNoticeAt += state.endlessPhase >= 4 ? 1.2 : Math.max(1.3,3.1 - state.elapsed / 450);
       }
       if (state.playMode === 'story' && state.round >= 2 && !state.windowOpen) {
         const windows = state.round === 2 ? strayWindows : state.round === 3 ? round3Windows : round4Windows;
@@ -673,6 +781,8 @@
         }
         if (!state.questionOpen && state.questionIndex < questions.length && state.elapsed >= questions[state.questionIndex][0] && state.elapsed < duration) openQuestion();
       }
+      if (state.playMode === 'endless' && state.endlessPhase >= 2 && !state.windowOpen && state.elapsed >= state.nextWindowAt) openStrayWindow();
+      if (state.playMode === 'endless' && state.endlessPhase >= 3 && !state.questionOpen && state.elapsed >= state.nextQuestionAt) openProfessorQuestion();
       while (hasNextSlide() && state.elapsed + 0.000001 >= state.deadline + hitWindow) {
         missNote('MISS · 자동으로 넘어감');
       }
@@ -691,8 +801,13 @@
         state.windowAge += dt * state.speed;
         if (state.windowAge >= 1 && !state.seen.includes($('stray-detail').textContent)) state.seen.push($('stray-detail').textContent);
       }
+      if (state.playMode === 'endless' && state.questionOpen) {
+        state.questionAge += dt * state.speed;
+        const question = `교수님: ${$('professor-question-text').textContent}`;
+        if (state.questionAge >= 1 && !state.seen.includes(question)) state.seen.push(question);
+      }
       const hazardRate = Math.min(10,state.notices.filter(n => n.risk).length * 3);
-      state.rumor = Math.min(100,state.rumor + (hazardRate + (state.windowOpen ? 4 : 0)) * dt * state.speed);
+      state.rumor = Math.min(100,state.rumor + (hazardRate + (state.windowOpen ? 4 : 0) + (state.playMode === 'endless' && state.questionOpen ? 2.5 : 0)) * dt * state.speed);
       if (state.rumor >= 70 && !state.reaction) $('professor').style.backgroundPosition = '66.666% 0';
       hud();
       if (state.rumor >= 100) end(true);
@@ -710,13 +825,16 @@
   };
   $('stray-close').onclick = closeStrayWindow;
   $('question-bubble').onclick = closeQuestion;
+  $('professor-question').onclick = closeProfessorQuestion;
   for (const direction of Object.keys(directionSigns)) $(`key-${direction}`).onclick = () => slideKey(direction);
   $('pause-btn').onclick = pause;
   $('beat-sound').onclick = () => {
     state.soundOn = !state.soundOn;
     $('beat-sound').textContent = state.soundOn ? '♪' : '×';
-    $('beat-sound').setAttribute('aria-label',state.soundOn ? '박자 소리 끄기' : '박자 소리 켜기');
-    if (state.soundOn) audioContext?.resume?.();
+    $('beat-sound').setAttribute('aria-label',state.soundOn ? '게임 소리 끄기' : '게임 소리 켜기');
+    $('beat-sound').title = state.soundOn ? '게임 소리 끄기' : '게임 소리 켜기';
+    if (audioMaster) audioMaster.gain.value = state.soundOn ? .42 : 0;
+    if (state.soundOn) {audioContext?.resume?.();playEffect('close');}
   };
   document.addEventListener('keydown',e => {
     if (state.mode === 'opening') {
