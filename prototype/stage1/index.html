@@ -35,7 +35,7 @@
             <div class="slide-foot"><span>연구 발표</span><span id="slide-foot-count">01 / 31</span></div>
           </div>
           <div id="notifications" class="notifications"></div>
-          <div class="stray-window" id="stray-window" hidden><div class="stray-bar"><span id="stray-title">다른 창</span><button id="stray-close" type="button" aria-label="실수로 열린 창 닫기">×</button></div><div class="stray-content"><small>공유 중인 화면에 열린 창</small><strong id="stray-detail"></strong><span>이 창은 관객에게 보입니다.</span></div></div>
+          <div class="stray-window" id="stray-window" role="button" tabindex="0" aria-label="실수로 열린 창, 아무 곳이나 눌러 닫기" hidden><div class="stray-bar"><span id="stray-title">다른 창</span><span id="stray-close" aria-hidden="true">×</span></div><div class="stray-content"><small>공유 중인 화면에 열린 창</small><strong id="stray-detail"></strong><span>창 아무 곳이나 눌러 닫기</span></div></div>
         </div>
         <div class="rhythm-console" id="rhythm-console" aria-label="방향키와 WASD로 하는 슬라이드 리듬게임">
           <div class="rhythm-top"><strong>SLIDE BEAT <small>방향키 또는 WASD로 넘겨요</small></strong><span class="tempo-display" id="tempo-display">2.0× SPEED</span><div class="combo-display"><b id="combo-count">0</b><span>COMBO</span></div><button class="beat-sound" id="beat-sound" type="button" aria-label="게임 소리 끄기" title="게임 소리 끄기">♪</button></div>
@@ -66,7 +66,7 @@
       </div>
     </section>
   </main>
-  <div class="bottom"><div class="cue" id="cue">발표 준비 중</div><div class="controls"><span><b>방향키 / WASD</b> 노트 맞추기</span><span><b>길게 누르기</b> 롱노트 끝까지 유지</span><span><b>클릭</b> 위험 알림 닫기</span><span id="window-control" hidden><b>X</b> 다른 창 닫기</span><span id="question-control" hidden><b>클릭</b> 교수님 질문 답변</span><span><b>PERFECT / GOOD</b> 콤보 유지</span></div></div>
+  <div class="bottom"><div class="cue" id="cue">발표 준비 중</div><div class="controls"><span><b>방향키 / WASD</b> 노트 맞추기</span><span><b>길게 누르기</b> 롱노트 끝까지 유지</span><span><b>클릭</b> 위험 알림 닫기</span><span id="window-control" hidden><b>클릭</b> 다른 창 닫기</span><span id="question-control" hidden><b>클릭</b> 교수님 질문 답변</span><span><b>PERFECT / GOOD</b> 콤보 유지</span></div></div>
   <div id="toast" role="status" aria-live="polite"></div><div id="debug" hidden></div>
   <div class="overlay" id="overlay" hidden><div class="modal" id="modal"></div></div>
 </div>
