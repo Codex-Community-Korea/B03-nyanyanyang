@@ -137,6 +137,8 @@ assert.equal(el('question-control').hidden,false);
 // 최종 발표 실패 후 같은 라운드를 재시작하면 방해 요소가 초기화된다.
 for(let i=0;i<1205 && el('overlay').hidden;i++) advanceFrame({dismiss:false,hit:false,window:false});
 assert.match(el('modal').children[0].textContent,/ROUND 04 · 발표 중단/);
+assert.equal(el('modal').children[1].textContent,'학점 F');
+assert.match(el('modal').children[2].textContent,/잠시 발표를 멈추고 화면을 확인해 주세요\./);
 el('modal').children[3].onclick();
 assert.equal(el('slide-count').textContent,'1 / 51');
 assert.equal(el('tempo-display').textContent,'2.0× SPEED');

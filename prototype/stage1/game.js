@@ -336,10 +336,39 @@
   }
   const round1Lead = [523,0,659,0,784,659,587,0,698,0,784,0,880,784,659,0];
   const round2Lead = [392,523,587,784,440,587,659,880,349,440,523,698,392,494,587,784];
+  const ROUND3_LEAD = [440,0,523,659,0,587,523,0,392,0,440,0,523,494,392,0,
+    349,0,440,523,0,440,349,0,330,0,415,0,494,415,330,0];
+  const ROUND3_ROOTS = [110,98,87,82];
+  const ROUND4_LEAD = [587,740,880,0,1175,0,880,740,494,587,740,0,988,0,740,587,
+    392,494,587,0,784,0,988,784,440,554,659,0,880,1109,1319,0];
+  const ROUND4_CHORDS = [[147,370,440],[123,294,370],[98,247,294],[110,277,330]];
   const roots = [131,175,110,147];
   function playGroove(beat) {
-    const fast = state.round >= 2 || (state.playMode === 'endless' && state.endlessPhase >= 2);
     const step = beat % 8;
+    if (state.round === 3) {
+      const root = ROUND3_ROOTS[Math.floor(beat / 8) % ROUND3_ROOTS.length];
+      if (step === 0 || step === 5) playTone(109,.16,.15,'sine',44);
+      if (step === 3 || step === 7) playTone(760,.055,.025,'triangle',290);
+      if (step === 1 || step === 4 || step === 6) playTone(root * (step === 6 ? 2 : 1),.21,.075,'triangle');
+      const melody = ROUND3_LEAD[beat % ROUND3_LEAD.length];
+      if (melody) playTone(melody,.28,.06,'sine');
+      return;
+    }
+    if (state.round === 4) {
+      const [root,third,fifth] = ROUND4_CHORDS[Math.floor(beat / 8) % ROUND4_CHORDS.length];
+      if (step === 0 || step === 3 || step === 4 || step === 7) playTone(165,.15,.19,'sine',43);
+      if (step === 2 || step === 6) playTone(290,.095,.045,'sawtooth',95);
+      playTone(2100,.026,step % 2 === 0 ? .013 : .007,'square');
+      if (step === 0 || step === 4) {
+        playTone(root,.24,.075,'triangle');
+        playTone(third,.23,.031,'square');
+        playTone(fifth,.23,.032,'square');
+      }
+      const melody = ROUND4_LEAD[beat % ROUND4_LEAD.length];
+      if (melody) playTone(melody,.17,.035,'sawtooth');
+      return;
+    }
+    const fast = state.round >= 2 || (state.playMode === 'endless' && state.endlessPhase >= 2);
     const root = roots[Math.floor(beat / (fast ? 16 : 32)) % roots.length];
     if (step === 0 || step === 4 || (fast && step === 3)) playTone(fast ? 150 : 125,.14,fast ? .19 : .13,'sine',45);
     if (step === 2 || step === 6) {
@@ -849,7 +878,7 @@
       playEffect('fail');
       const line = state.round === 2 ? '방금 화면에 다른 창이 떴는데요?' : state.round >= 3 ? '잠시 발표를 멈추고 화면을 확인해 주세요.' : '잠깐, 방금 그거 뭐죠?';
       say('교수님',line,0);
-      modal(`ROUND 0${state.round} · 발표 중단`,line,`웅성임이 100이 되었습니다.\n들킨 문구: ${seen}`,'이 발표 다시 하기',() => start('story',state.round));
+      modal(`ROUND 0${state.round} · 발표 중단`,'학점 F',`${line}\n웅성임이 100이 되었습니다.\n들킨 문구: ${seen}`,'이 발표 다시 하기',() => start('story',state.round));
       return;
     }
     const score = Math.max(0,Math.round(100 - state.rumor * .35 - state.misses * 2 - state.good * .6 - state.mistakes * 9));

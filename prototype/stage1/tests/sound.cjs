@@ -18,7 +18,10 @@ class FakeAudioContext {
   currentTime = 0;
   destination = {};
   constructor(){audioContext = this;}
-  createGain(){return {gain:{value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}}
+  createGain(){
+    const node = {gain:{value:0,setValueAtTime(){},linearRampToValueAtTime(volume){node.volume=volume},exponentialRampToValueAtTime(){}},connect(){}};
+    return node;
+  }
   createBuffer(channels,length){
     const samples = new Float32Array(length);
     return {getChannelData(){return samples;}};
@@ -27,8 +30,13 @@ class FakeAudioContext {
     return {buffer:null,connect(){},start(){murmurs.push({time:audioContext.currentTime,buffer:this.buffer});}};
   }
   createOscillator(){
-    const voice = {type:'',frequency:{setValueAtTime(value){voice.firstFrequency=value},exponentialRampToValueAtTime(){}},connect(){},start(){tones.push({frequency:voice.firstFrequency,type:voice.type})},stop(){}};
-    return voice;
+    return {
+      type:'',
+      frequency:{setValueAtTime(value){this.startValue=value},exponentialRampToValueAtTime(){}},
+      connect(gain){this.gain=gain},
+      start(time){tones.push({time,frequency:this.frequency.startValue,type:this.type,volume:this.gain.volume})},
+      stop(){}
+    };
   }
   resume(){}
 }
@@ -50,9 +58,34 @@ el('story-btn').onclick();el('opening-skip').onclick();
 advanceFrames(1);
 const first = tones.map(t => t.frequency);
 if(!first.includes(125)||!first.includes(1450)||!first.includes(523))throw new Error(`1라운드 반주 실패: ${first}`);
+advanceFrames(69);
+const leads = [
+  {type:'triangle', volume:.032, notes:[523,659,784,659,587,698], beats:[0,2,4,5,6,8], gap:4.6},
+  {type:'square', volume:.027, notes:[392,523,587,784,440,587,659,880,349], beats:[0,1,2,3,4,5,6,7,8], gap:3.4},
+  {type:'sine', volume:.06, notes:[440,523,659,587,523,392], beats:[0,2,3,5,6,8], gap:3.1},
+  {type:'sawtooth', volume:.035, notes:[587,740,880,1175,880,740,494], beats:[0,1,2,4,6,7,8], gap:2.9}
+];
+function checkLead(round, startedAt, pauseDuration = 0) {
+  const {type, volume, notes, beats, gap} = leads[round - 1];
+  const lead = tones.filter(tone => tone.type === type && tone.volume === volume).slice(0,notes.length);
+  if (lead.length !== notes.length || lead.some((tone,index) => tone.frequency !== notes[index])) {
+    throw new Error(`${round}라운드 멜로디 실패: ${lead.map(tone => tone.frequency)}`);
+  }
+  const steps = round === 1 ? 8 : 4;
+  const stepSeconds = gap / (2 * steps);
+  for (const [index,tone] of lead.entries()) {
+    const beat = beats[index];
+    // 두 번째 노트까지는 간격이 첫 노트와 같다.
+    const expectedTime = startedAt + beat * stepSeconds + (beat === 0 ? 0 : pauseDuration);
+    if (Math.abs(tone.time - expectedTime) > .051) {
+      throw new Error(`${round}라운드 반주 박자 실패: ${beat}번째 박자 ${tone.time}, 예상 ${expectedTime}`);
+    }
+  }
+}
+checkLead(1,0);
 el('beat-sound').onclick();
 const mutedAt = tones.length;
-advanceFrames(1);
+advanceFrames(20);
 if(tones.length!==mutedAt||el('beat-sound').textContent!=='×')throw new Error('음소거 실패');
 const arrows = {'←':'left','↓':'down','↑':'up','→':'right'};
 const closed = new Set();
@@ -71,30 +104,60 @@ function hitNote() {
     } else button.onclick();
   }
 }
-for (let i = 2; i < 1201; i++) {
-  advanceFrames(1);
-  for (const notice of el('notifications').children) {
-    if (notice.className === 'notice risk' && !closed.has(notice)) {
-      closed.add(notice);
-      notice.onclick();
+function finishRound(round, framesPlayed) {
+  for (let i = framesPlayed; i < 1201; i++) {
+    advanceFrames(1);
+    for (const notice of el('notifications').children) {
+      if (notice.className === 'notice risk' && !closed.has(notice)) {
+        closed.add(notice);
+        notice.onclick();
+      }
     }
+    el('stray-close').onclick();
+    el('question-bubble').onclick();
+    hitNote();
   }
-  hitNote()
+  if (!el('modal').children[1]?.textContent.startsWith('학점 ')) throw new Error(`${round}라운드 종료 실패`);
 }
-if(!el('modal').children[1]?.textContent.startsWith('학점 '))throw new Error('1라운드 종료 실패');
-el('modal').children[3].onclick();el('opening-skip').onclick();
-el('beat-sound').onclick();
-tones.length=0;
-advanceFrames(1);
-const second = tones.map(t => t.frequency);
+finishRound(1,90);
+const openingTones = [first];
+for (let round = 2; round <= 4; round++) {
+  el('modal').children[3].onclick();
+  el('opening-skip').onclick();
+  if (round === 2) el('beat-sound').onclick();
+  tones.length = 0;
+  const startedAt = now / 1000;
+  advanceFrames(1);
+  openingTones.push(tones.map(tone => tone.frequency));
+  if (round === 4) {
+    el('pause-btn').onclick();
+    const pausedAt = tones.length;
+    advanceFrames(20);
+    if (tones.length !== pausedAt) throw new Error('일시정지 중 반주가 진행됐습니다.');
+    el('pause-btn').onclick();
+  }
+  advanceFrames(69);
+  checkLead(round,startedAt,round === 4 ? 1 : 0);
+  if (round < 4) {
+    finishRound(round,70);
+  }
+}
+const [,second,third,fourth] = openingTones;
 if(!second.includes(150)||!second.includes(1800)||!second.includes(392))throw new Error(`2라운드 반주 실패: ${second}`);
 if(second.includes(1450))throw new Error('1라운드 패턴이 2라운드에 남았습니다.');
+if (!third.includes(109) || third.includes(1800)) throw new Error(`3라운드 드럼 실패: ${third}`);
+if (!fourth.includes(165) || !fourth.includes(2100) || !fourth.includes(370) || !fourth.includes(440)) {
+  throw new Error(`4라운드 드럼과 화음 실패: ${fourth}`);
+}
 function addRisk() {
   listeners.keydown({key:'1',code:'Digit1',repeat:false,preventDefault(){}});
 }
 el('endless-btn').onclick();
+tones.length = 0;
+murmurs.length = 0;
 addRisk();
 advanceFrames(4);
+if (!tones.some(tone => tone.frequency === 523 && tone.volume === .032)) throw new Error('무한 모드 시작 반주 실패');
 el('notifications').children[0].onclick();
 addRisk();
 advanceFrames(14);
@@ -118,4 +181,4 @@ advanceFrames(10);
 if (murmurs.length !== 2) throw new Error('게이지가 멈췄는데 웅성임 소리가 재생됐습니다.');
 advanceFrames(10);
 if (murmurs.length !== 3) throw new Error('리듬 MISS로 게이지가 올랐을 때 웅성임 소리가 재생되지 않았습니다.');
-console.log(JSON.stringify({round1:first,round2:second,mute:true,murmurPlaybacks:murmurs.length}));
+console.log(JSON.stringify({rounds:openingTones,mute:true,pause:true,murmurPlaybacks:murmurs.length}));
