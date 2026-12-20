@@ -41,6 +41,8 @@ if(time!=='03:10'||!count.endsWith('/ ∞')||mode!=='무한 모드 · 기록 도
 }
 console.log(JSON.stringify({time,count,mode,titleHidden}));
 elements.get('story-btn').onclick();
+if (!elements.get('opening-line').textContent.includes('새 학기')) throw new Error('스토리 오프닝 진입 실패');
+elements.get('opening-skip').onclick();
 for(let i=1901;i<=3702;i++){
   frame(i*100);
   for(const item of elements.get('notifications').children){
