@@ -59,8 +59,8 @@ const gaugeAfter=Number(el('suspicion-number').textContent);
 if(gaugeAfter-gaugeBefore!==4)throw new Error('다른 창 노출 게이지 판정 실패');
 if(el('upper-feedback').hidden || !el('upper-feedback-text').textContent.includes('다른 창') ||
     !el('lower-feedback').hidden) throw new Error('다른 창 노출 반응 표시 실패');
-el('stray-close').onclick();
-if(!el('stray-window').hidden)throw new Error('다른 창 X 닫기 실패');
+el('stray-window').onclick();
+if(!el('stray-window').hidden)throw new Error('다른 창 전체 클릭 닫기 실패');
 for(let i=1353;i<=2403;i++){
   frame(i*50);closeNotices();hitNote();
   if(!el('stray-window').hidden)el('stray-close').onclick();

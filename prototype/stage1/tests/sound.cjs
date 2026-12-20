@@ -180,5 +180,6 @@ el('beat-sound').onclick();
 advanceFrames(10);
 if (murmurs.length !== 2) throw new Error('게이지가 멈췄는데 웅성임 소리가 재생됐습니다.');
 advanceFrames(10);
-if (murmurs.length !== 3) throw new Error('리듬 MISS로 게이지가 올랐을 때 웅성임 소리가 재생되지 않았습니다.');
+if (murmurs.length !== 2) throw new Error('리듬 MISS 때 웅성임 소리가 재생됐습니다.');
+if (tones.some(tone => tone.frequency === 185 && tone.type === 'sawtooth')) throw new Error('리듬 MISS 효과음이 재생됐습니다.');
 console.log(JSON.stringify({rounds:openingTones,mute:true,pause:true,murmurPlaybacks:murmurs.length}));
