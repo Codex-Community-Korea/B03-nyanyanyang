@@ -40,15 +40,30 @@ function hitNote() {
     } else button.onclick();
   }
 }
+let checkedSafeNotice = false;
 for(let i=1;i<=1900;i++){
   frame(i*50);
   hitNote();
+  if (!checkedSafeNotice) {
+    const safeNotice = elements.get('notifications').children.find(item => item.className === 'notice safe');
+    if (safeNotice) {
+      const gaugeBefore = elements.get('suspicion-number').textContent;
+      safeNotice.onclick();
+      const gaugeAfter = elements.get('suspicion-number').textContent;
+      const safeToast = elements.get('toast').textContent;
+      if (safeToast !== '안전 알림을 닫았습니다.' || gaugeAfter !== gaugeBefore) {
+        throw new Error(JSON.stringify({safeToast,gaugeBefore,gaugeAfter}));
+      }
+      checkedSafeNotice = true;
+    }
+  }
   for(const item of elements.get('notifications').children){
     if(item.className==='notice risk'&&item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
   }
   if(!elements.get('stray-window').hidden)elements.get('stray-close').onclick();
   if(!elements.get('professor-question').hidden)elements.get('professor-question').onclick();
 }
+if (!checkedSafeNotice) throw new Error('무한 모드 안전 알림 확인 실패');
 const time=elements.get('time').textContent;
 const count=elements.get('slide-count').textContent;
 const mode=elements.get('mode-label').textContent;
