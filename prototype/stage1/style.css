@@ -354,6 +354,110 @@
   }
 }
 .modal button.secondary{margin-left:10px;background:#e7e2d8}
+
+.modal.report-card {
+  width: min(520px, 92vw);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: clamp(16px, 3vw, 26px);
+  border: 3px solid #405a72;
+  border-radius: 0;
+  background: #f9fcfe;
+  box-shadow: 7px 7px 0 #203b5399;
+  color: #203b53;
+}
+.modal.report-card > small {
+  display: block;
+  color: #42637b;
+  font-size: 12px;
+}
+.report-card .report-grade {
+  margin: 10px 0 16px;
+  padding: 12px 16px;
+  border-left: 5px solid #2e7295;
+  background: #dff3fb;
+  color: #245b7c;
+  font-size: clamp(27px, 5vw, 40px);
+  line-height: 1.2;
+}
+.report-card .report-grade-f {
+  border-color: #d7357b;
+  background: #ffe8ef;
+  color: #a52758;
+}
+.report-content {
+  margin-bottom: 18px;
+}
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #a9c1d1;
+  font-size: 13px;
+}
+.report-table th,
+.report-table td {
+  padding: 7px 12px;
+  border-bottom: 1px solid #d7e4ec;
+  text-align: left;
+}
+.report-table thead {
+  background: #375b73;
+  color: #fff;
+}
+.report-table th:last-child,
+.report-table td {
+  text-align: right;
+}
+.report-table tbody th {
+  font-weight: normal;
+}
+.report-table tbody td {
+  color: #245b7c;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+.report-table tbody tr:nth-child(odd) {
+  background: #edf5fa;
+}
+.report-table tbody tr:nth-child(even) {
+  background: #fff;
+}
+.report-exposed {
+  margin-top: 13px;
+  border: 1px solid #a9c1d1;
+  background: #fff;
+}
+.report-exposed h3 {
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid #d7e4ec;
+  background: #edf5fa;
+  font-size: 13px;
+}
+.report-exposed ul {
+  max-height: 96px;
+  margin: 0;
+  padding: 8px 12px 8px 28px;
+  overflow-y: auto;
+  color: #526a7d;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.report-card .report-warning {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-left: 3px solid #d7357b;
+  background: #fff0f4;
+  color: #99334f;
+  white-space: pre-line;
+}
+.modal.report-card > button {
+  margin-top: 2px;
+  border: 1px solid #405a72;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #a9c1d1;
+}
 @media(max-width:700px){.left-stack{grid-template-rows:58% 42%}.desk-zone{padding:4px}.desk-label{font-size:8px}.equipment-keyboard{grid-template-columns:13% 1fr 13%;gap:3px}.equipment-keyboard .prop img{height:55px}.equipment-keyboard .prop span{font-size:7px;padding:1px}.keyboard-deck{min-height:100px;height:80%;padding:5px;gap:3px}.key-row{gap:2px}.key-row i,.key-row button{font-size:8px;border-width:1px}.rhythm-panel{height:64px}}
 /* Bright iMac-inspired skin, with pixel artwork retained for the game world. */
 :root{--hot-pink:#ef3d8b;--sun-yellow:#ffe26f;--lime:#b5ed79;--sky:#61d0f2;--ui-ink:#303745;--ui-line:#d5dce2;color:var(--ui-ink);background:#e7ebef}

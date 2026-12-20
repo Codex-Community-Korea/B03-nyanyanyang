@@ -564,13 +564,57 @@
   function modal(kicker,title,body,button,action) {
     $('overlay').hidden = false;
     $('modal').replaceChildren();
+    const isReport = typeof body !== 'string';
+    $('modal').className = isReport ? 'modal report-card' : 'modal';
     const small = document.createElement('small'), h = document.createElement('h2');
-    const p = document.createElement('p'), b = document.createElement('button'), home = document.createElement('button');
-    small.textContent = kicker; h.textContent = title; p.textContent = body; b.textContent = button;
-    p.style.whiteSpace = 'pre-line';
+    const content = document.createElement(isReport ? 'div' : 'p');
+    const b = document.createElement('button'), home = document.createElement('button');
+    small.textContent = kicker; h.textContent = title; b.textContent = button;
+    if (isReport) {
+      h.className = title === '학점 F' ? 'report-grade report-grade-f' : 'report-grade';
+      content.className = 'report-content';
+      if (body.note) {
+        const note = document.createElement('p');
+        note.className = 'report-warning';
+        note.textContent = body.note;
+        content.append(note);
+      }
+      const table = document.createElement('table'), head = document.createElement('thead'), rows = document.createElement('tbody');
+      table.className = 'report-table';
+      const header = document.createElement('tr');
+      for (const label of ['평가 항목','기록']) {
+        const cell = document.createElement('th');
+        cell.scope = 'col';
+        cell.textContent = label;
+        header.append(cell);
+      }
+      head.append(header);
+      for (const [label,value] of body.rows) {
+        const row = document.createElement('tr'), name = document.createElement('th'), record = document.createElement('td');
+        name.scope = 'row';
+        name.textContent = label;
+        record.textContent = String(value);
+        row.append(name,record);
+        rows.append(row);
+      }
+      table.append(head,rows);
+      const exposed = document.createElement('div'), label = document.createElement('h3'), list = document.createElement('ul');
+      exposed.className = 'report-exposed';
+      label.textContent = '들킨 문구';
+      for (const message of state.seen.length ? state.seen : ['없음']) {
+        const item = document.createElement('li');
+        item.textContent = message;
+        list.append(item);
+      }
+      exposed.append(label,list);
+      content.append(table,exposed);
+    } else {
+      content.textContent = body;
+      content.style.whiteSpace = 'pre-line';
+    }
     b.onclick = action;
     home.textContent = '타이틀로'; home.className = 'secondary'; home.onclick = showTitle;
-    $('modal').append(small,h,p,b,home);
+    $('modal').append(small,h,content,b,home);
   }
   function showTitle() {
     state.mode = 'title';
@@ -863,26 +907,34 @@
     $('question-bubble').hidden = true;
     $('professor-question').hidden = true;
     for (const n of state.notices) if (n.risk && n.visibleTime >= noticeGrace && !state.seen.includes(n.message)) state.seen.push(n.message);
-    const seen = state.seen.join(' / ') || '없음';
+    const rows = [
+      ['최고 콤보',state.maxCombo],
+      ['PERFECT',state.perfect],
+      ['GOOD',state.good],
+      ['MISS',state.misses]
+    ];
     if (state.playMode === 'endless') {
       playEffect('fail');
       const survived = Math.floor(state.elapsed);
       const time = `${String(Math.floor(survived / 60)).padStart(2,'0')}:${String(survived % 60).padStart(2,'0')}`;
-      modal('무한 모드 · 기록 종료',`버틴 시간 ${time}`,`최고 콤보 ${state.maxCombo} · 넘긴 슬라이드 ${state.slide + 1}장 · PERFECT ${state.perfect} / GOOD ${state.good} / MISS ${state.misses} · 들킨 문구: ${seen}`,'다시 도전',() => start('endless'));
+      rows.unshift(['넘긴 슬라이드',`${state.slide + 1}장`]);
+      modal('무한 모드 · 기록 종료',`버틴 시간 ${time}`,{rows},'다시 도전',() => start('endless'));
       return;
     }
+    rows.push(['웅성임',`${Math.round(state.rumor)} / 100`],['안전 알림 오처리',`${state.mistakes}회`]);
+    if (state.round >= 3) rows.push(['질문 미응답',`${state.questionMisses}회`]);
     if (failure) {
       playEffect('fail');
       const line = state.round === 2 ? '방금 화면에 다른 창이 떴는데요?' : state.round >= 3 ? '잠시 발표를 멈추고 화면을 확인해 주세요.' : '잠깐, 방금 그거 뭐죠?';
       say('교수님',line,0);
-      modal(`ROUND 0${state.round} · 발표 중단`,'학점 F',`${line}\n웅성임이 100이 되었습니다.\n들킨 문구: ${seen}`,'이 발표 다시 하기',() => start('story',state.round));
+      modal(`ROUND 0${state.round} · 발표 중단`,'학점 F',{rows,note:`${line}\n웅성임이 100이 되었습니다.`},'이 발표 다시 하기',() => start('story',state.round));
       return;
     }
     const score = Math.max(0,Math.round(100 - state.rumor * .35 - state.misses * 2 - state.good * .6 - state.mistakes * 9));
     const grade = score >= 95 ? 'A+' : score >= 90 ? 'A0' : score >= 85 ? 'B+' : score >= 75 ? 'B0' : score >= 65 ? 'C+' : score >= 55 ? 'C0' : score >= 45 ? 'D+' : score >= 35 ? 'D0' : 'F';
     playEffect(score >= 55 ? 'finish' : 'fail');
-    const questionResult = state.round >= 3 ? ` · 질문 미응답 ${state.questionMisses}회` : '';
-    modal(`ROUND 0${state.round} · 발표 완료`,`학점 ${grade} · ${score}점`,`최고 콤보 ${state.maxCombo} · PERFECT ${state.perfect} / GOOD ${state.good} / MISS ${state.misses} · 안전 알림 오처리 ${state.mistakes}회${questionResult}\n들킨 문구: ${seen}`,state.round === 4 ? '엔딩 보기 ▶' : '다음 이야기 ▶',showBetween);
+    rows.unshift(['총점',`${score} / 100점`]);
+    modal(`ROUND 0${state.round} · 발표 완료`,`학점 ${grade}`,{rows},state.round === 4 ? '엔딩 보기 ▶' : '다음 이야기 ▶',showBetween);
   }
   function tick(now) {
     const dt = Math.min(.12,(now - last) / 1000 || 0); last = now;

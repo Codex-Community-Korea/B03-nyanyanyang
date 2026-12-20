@@ -59,3 +59,13 @@ if(!sawWindow||!sawQuestion||!bothVisible||gaugeAfter<=gaugeBefore||el('mode-lab
   throw new Error(JSON.stringify({sawWindow,sawQuestion,bothVisible,gaugeBefore,gaugeAfter,mode:el('mode-label').textContent,time:el('time').textContent,overlay:el('overlay').hidden}));
 }
 console.log(JSON.stringify({phases:'1→2→3→4',sawWindow,sawQuestion,bothVisible,gaugeGain:gaugeAfter-gaugeBefore,time:el('time').textContent}));
+
+for(let i=3801;i<=5000&&el('overlay').hidden;i++)frame(i*50);
+if(el('overlay').hidden||!el('modal').children[1].textContent.startsWith('버틴 시간 '))throw new Error('무한 모드 결과 화면 표시 실패');
+const report=el('modal').children[2];
+const records=Object.fromEntries(report.children[0].children[1].children.map(row=>row.children.map(cell=>cell.textContent)));
+if(!['넘긴 슬라이드','최고 콤보','PERFECT','GOOD','MISS'].every(label=>label in records))throw new Error('무한 모드 기록 표 누락');
+if(report.children[1].children[0].textContent!=='들킨 문구'||!report.children[1].children[1].children.length)throw new Error('무한 모드 노출 목록 누락');
+el('modal').children[3].onclick();
+el('pause-btn').onclick();
+if(el('modal').className!=='modal'||el('modal').children[2].textContent!=='시간과 웅성임이 멈춰 있습니다.')throw new Error('일시정지 창 스타일 초기화 실패');
