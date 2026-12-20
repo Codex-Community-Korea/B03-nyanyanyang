@@ -1,6 +1,21 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const openingScenes = [
+    {chapter:'3월 · 첫 수업',speaker:'나',line:'새 학기 첫 수업. 사회조사방법론 강의실에 들어가자마자 교수님이 조별과제를 발표했다.'},
+    {chapter:'3월 · 조 편성',speaker:'교수님',line:'이번 학기는 네 명씩 한 조입니다. 같은 주제를 발전시켜 네 번 발표할 거예요.',focus:'professor',pose:0},
+    {chapter:'3월 · 조 편성',speaker:'서연',line:'우리 4조 맞지? 나는 서연이야. 일정이랑 발표 흐름을 정리해 볼게!',focus:'seoyeon',pose:0},
+    {chapter:'3월 · 조 편성',speaker:'지우',line:'나는 지우. 자료가 잘 보이도록 슬라이드를 만들게. 복잡한 표는 맡겨 줘.',focus:'jiwoo',pose:1},
+    {chapter:'3월 · 조 편성',speaker:'민재',line:'민재야. 설문 결과와 숫자는 내가 확인할게. 틀린 값이 있으면 바로 말해 줘.',focus:'minjae',pose:0},
+    {chapter:'3월 · 첫 회의',speaker:'나',line:'처음 만난 세 사람과 한 학기 동안 한 조가 됐다. 첫 주제는 「대학생의 수면과 학습」으로 정했다.'},
+    {chapter:'4월 · 첫 발표 날',speaker:'서연',line:'자료는 준비됐어. 네가 발표하는 동안 우리는 옆에서 화면이랑 장비를 볼게.',focus:'seoyeon',pose:1},
+    {chapter:'4월 · 첫 발표 날',speaker:'교수님',line:'4조, 시작하세요. 발표 화면을 공유해 주시고요.',focus:'professor',pose:1},
+    {chapter:'조작 연습 · 1 / 3',speaker:'서연',line:'슬라이드는 아래 악보의 노트가 판정선에 닿을 때 넘겨. → 키, Space, 또는 화면의 SPACE 키를 눌러!',focus:'seoyeon',pose:0,tip:'SPACE / →'},
+    {chapter:'조작 연습 · 2 / 3',speaker:'지우',line:'PPT 위 메시지는 위험한 것만 클릭해서 가려 줘. 학교 공지 같은 안전한 알림을 지우면 감점이야.',focus:'jiwoo',pose:1,tip:'위험 알림 클릭'},
+    {chapter:'조작 연습 · 3 / 3',speaker:'민재',line:'마이크가 꺼지거나 연결선이 빠지면 아래 장비 그림을 클릭해. 문제를 방치하면 웅성임이 쌓여.',focus:'minjae',pose:1,tip:'장비 그림 클릭'},
+    {chapter:'ROUND 01 · 첫 발표',speaker:'나',line:'심호흡 한 번. 이제 화면을 공유하고, 첫 발표를 끝까지 해 보자.'}
+  ];
+  let openingStep = 0;
   const slides = [
     ['대학생의 수면과 학습','조사 배경과 발표 목표'],
     ['우리 조의 질문','잠을 얼마나 자야 공부가 잘될까?'],
@@ -182,7 +197,40 @@
     state.mode = 'title';
     $('overlay').hidden = true;
     $('title-screen').hidden = false;
+    $('opening-screen').hidden = true;
     $('toast').textContent = '';
+  }
+  function renderOpening() {
+    const scene = openingScenes[openingStep];
+    $('opening-chapter').textContent = scene.chapter;
+    $('opening-progress').textContent = `${String(openingStep + 1).padStart(2,'0')} / ${String(openingScenes.length).padStart(2,'0')}`;
+    $('opening-speaker').textContent = scene.speaker;
+    $('opening-line').textContent = scene.line;
+    $('opening-next').textContent = openingStep === openingScenes.length - 1 ? '발표 시작 ▶' : '계속 ▶';
+    $('opening-tip').hidden = !scene.tip;
+    if (scene.tip) {
+      $('opening-tip-label').textContent = scene.chapter;
+      $('opening-tip-control').textContent = scene.tip;
+    }
+    for (const person of ['professor','seoyeon','minjae','jiwoo']) {
+      const portrait = $(`opening-${person}`);
+      portrait.classList.toggle('active',scene.focus === person);
+      portrait.style.backgroundPosition = scene.focus === person ? `${(scene.pose || 0) * 100 / 3}% 0` : '0% 0';
+    }
+  }
+  function showOpening() {
+    state.mode = 'opening';
+    openingStep = 0;
+    $('title-screen').hidden = true;
+    $('overlay').hidden = true;
+    $('opening-screen').hidden = false;
+    renderOpening();
+  }
+  function nextOpening() {
+    if (state.mode !== 'opening') return;
+    openingStep++;
+    if (openingStep >= openingScenes.length) start('story');
+    else renderOpening();
   }
   function start(playMode='story') {
     Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,earlyLocked:false,judge:'',judgeUntil:0,beatPulse:-1,hits:0,perfect:0,good:0,misses:0,mistakes:0,mic:false,cable:false,notices:[],spawn:0,noticeSerial:0,event:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessEquipmentAt:182,endlessEquipmentIndex:0,seen:[],speed:1});
@@ -192,6 +240,7 @@
     $('notifications').replaceChildren();
     $('overlay').hidden = true;
     $('title-screen').hidden = true;
+    $('opening-screen').hidden = true;
     $('mode-label').textContent = playMode === 'endless' ? '무한 모드 · 기록 도전' : '스토리 모드 · 첫 발표';
     $('cue').textContent = '키보드 아래 악보를 보며 박자 맞추기';
     drawSlide(); drawEquipment(); hud();
@@ -341,8 +390,10 @@
     }
     requestAnimationFrame(tick);
   }
-  $('story-btn').onclick = () => start('story');
+  $('story-btn').onclick = showOpening;
   $('endless-btn').onclick = () => start('endless');
+  $('opening-next').onclick = nextOpening;
+  $('opening-skip').onclick = () => {if (state.mode === 'opening') start('story');};
   $('advance-key').onclick = slideKey;
   $('pause-btn').onclick = pause;
   $('beat-sound').onclick = () => {
@@ -354,6 +405,11 @@
   $('mic').onclick = () => repair('mic');
   $('cable').onclick = () => repair('cable');
   document.addEventListener('keydown',e => {
+    if (state.mode === 'opening') {
+      if (e.key === 'Enter' || e.key === 'ArrowRight' || e.code === 'Space') {e.preventDefault(); if (!e.repeat) nextOpening();}
+      else if (e.key === 'Escape') showTitle();
+      return;
+    }
     if (e.key === 'Escape') {pause(); return;}
     if (state.mode !== 'playing') return;
     if (e.key === 'ArrowRight' || e.code === 'Space') {e.preventDefault(); if (!e.repeat) slideKey();}

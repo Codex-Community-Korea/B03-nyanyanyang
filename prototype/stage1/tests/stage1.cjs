@@ -26,6 +26,16 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname,'../game.js'),
   console
 });
 elements.get('story-btn').onclick();
+if (elements.get('opening-screen').hidden || !elements.get('title-screen').hidden || !elements.get('opening-line').textContent.includes('새 학기')) {
+  throw new Error('조 편성 오프닝이 열리지 않았습니다.');
+}
+let openingKeyPrevented = false;
+listeners.keydown({key:' ',code:'Space',repeat:false,preventDefault(){openingKeyPrevented = true;}});
+if (!openingKeyPrevented || elements.get('opening-progress').textContent !== '02 / 12') throw new Error('오프닝 Space 진행 실패');
+for (let i = 0; i < 11; i++) elements.get('opening-next').onclick();
+if (!elements.get('opening-screen').hidden || !elements.get('title-screen').hidden) {
+  throw new Error('오프닝 후 첫 발표로 전환되지 않았습니다.');
+}
 for(let i=1;i<=35;i++) frame(i*100);
 const before = elements.get('slide-count').textContent;
 frame(3600);
