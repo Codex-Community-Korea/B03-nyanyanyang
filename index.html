@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>화면 공유 중입니다</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="rounds_data.js"></script>
+  <script defer src="fx.js"></script>
+  <script defer src="desktop.js"></script>
+  <script defer src="hazards.js"></script>
+  <script defer src="presentation.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar"><div class="brand"><span class="brand-icon">▣</span> SCREEN SHARE <span class="brand-muted">/ LIVE SESSION</span></div><span id="live" class="live">● 대기 중</span></header>
+    <section class="hud" aria-label="게임 상태">
+      <div><div class="eyebrow" id="round-label">SESSION 00 / 03</div><h1 id="round-title">화면 공유 중입니다</h1></div>
+      <div class="metrics"><div class="metric"><span>남은 시간</span><strong id="timer">00:00</strong></div><div class="meter"><span>웅성임 게이지 <b id="meter-value">0</b></span><div class="track"><div id="meter-fill"></div></div></div></div>
+    </section>
+    <section class="desktop" id="desktop" aria-label="가상 바탕화면">
+      <div class="wallpaper"><span>DESKTOP / 01</span></div>
+      <div class="share" id="share"><div class="share-tag">● 공유 영역</div><div class="slide" id="slide"></div></div>
+      <div id="hazards" class="hazards"></div>
+      <div class="taskbar"><span>▦ &nbsp; 바탕화면</span><span id="desktop-status">공유 대기</span></div>
+      <div class="overlay" id="overlay"><div class="panel" id="panel"></div></div>
+    </section>
+    <div id="signal" class="signal" aria-live="polite">발표 신호를 기다리는 중</div>
+    <footer class="controls"><b>조작 안내</b><span>알림 클릭</span><span>탭 × 클릭</span><span>파일 드래그</span><span>→ / Space 슬라이드</span></footer>
+    <pre id="debug" hidden></pre>
+  </main>
+</body>
+</html>
