@@ -33,6 +33,13 @@
 
 위험 알림은 나타난 뒤 1.5초 동안 발견 지연을 둔다. 이때 닫으면 웅성임이 오르지 않는다. 알림에는 남은 시간과 `노출 중` 상태를 표시한다. 지연을 넘긴 노출 시간에만 기존 위험 알림당 초당 3, 합계 최대 초당 10의 웅성임을 적용한다. `node prototype/stage1/tests/notice-grace.cjs`로 조기 클릭과 지연 경계를 확인한다.
 
+### 실수 피드백 (스토리·무한 모드)
+
+- 리듬 노트 MISS마다 웅성임을 3 올린다(최대 100). 기존 콤보 초기화와 결과 점수 2점 감점은 유지한다. 안전 알림 오처리는 기존 결과 점수 감점만 적용한다.
+- 상단 위험 알림 노출 또는 다른 창 방치로 웅성임이 오르면 `#desktop` 전체에 `fx-miss`를 붙이고 왼쪽 서연의 `#upper-feedback` / `#upper-feedback-text`에 원인을 알린다. 하단 MISS 때는 `#rhythm-console` 전체에 동일한 `fx-miss`를 붙이고 오른쪽 교수님의 `#lower-feedback` / `#lower-feedback-text`에 안내한다. 두 창은 같은 빨간 테두리·glow·흔들림 효과를 사용한다. 어느 쪽이든 경고 중에는 오른쪽 강의실 `#room`에 `reaction-miss`를 유지하고 두 인물의 실수 표정을 표시한다. 두 말풍선과 클릭 가능한 교수님 질문은 독립적으로 표시한다.
+- `upperFeedbackUntil: number`, `lowerFeedbackUntil: number`는 게임 시간 기준 만료 시각이다. `showMistakeFeedback(side, line): void`는 해당 반응을 1.6초 표시하며 상단 노출이 계속되면 갱신한다. `clearMistakeFeedback(): void`는 반응과 경고를 초기화한다. 시작·종료·타이틀 전환 시 초기화하며 일시정지 중에는 만료 시간이 진행되지 않는다.
+- 실제 웅성임이 증가할 때 `playEffect('rumor')`로 웅성거림을 합성 재생한다. `rumorBuffer`는 합성 음원, `nextRumorAudioAt: number`는 재생 제한 시각이며, 연속 상승에서는 0.65초보다 자주 재생하지 않는다. 음소거 중에는 재생하지 않는다.
+
 ## 기존 루트 3라운드 게임 명세
 
 [plan.md](plan.md)의 기획을 구현하는 데 필요한 파일, 공개 이름, 자료형과 판정 기준을 정한다. 표의 자료형은 문서용 표기이며 구현은 순수 JavaScript로 작성한다.

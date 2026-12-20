@@ -12,7 +12,7 @@
     {chapter:'4월 · 첫 발표 날',speaker:'교수님',line:'4조, 시작하세요. 발표 화면을 공유해 주시고요.',focus:'professor',pose:1},
     {chapter:'조작 연습 · 1 / 3',speaker:'서연',line:'노트가 판정선에 닿으면 방향키나 WASD를 눌러! 긴 노트는 꼬리가 끝날 때까지 누르고 있어야 해.',focus:'seoyeon',pose:0,tip:'방향키 / WASD · 롱노트는 길게'},
     {chapter:'조작 연습 · 2 / 3',speaker:'지우',line:'PPT 위 메시지는 위험한 것만 클릭해서 가려 줘. 학교 공지 같은 안전한 알림을 지우면 감점이야.',focus:'jiwoo',pose:1,tip:'위험 알림 클릭'},
-    {chapter:'조작 연습 · 3 / 3',speaker:'민재',line:'PERFECT나 GOOD을 이어서 콤보를 쌓아 봐. 노트를 놓치거나 다른 방향을 누르면 MISS야.',focus:'minjae',pose:1,tip:'콤보 · 판정'},
+    {chapter:'조작 연습 · 3 / 3',speaker:'민재',line:'PERFECT나 GOOD을 이어서 콤보를 쌓아 봐. 노트를 놓치거나 다른 방향을 누르면 MISS이고 웅성임도 3 올라가.',focus:'minjae',pose:1,tip:'콤보 · 판정'},
     {chapter:'ROUND 01 · 첫 발표',speaker:'나',line:'심호흡 한 번. 이제 화면을 공유하고, 첫 발표를 끝까지 해 보자.'}
   ];
   const betweenScenes = [
@@ -306,6 +306,8 @@
   configureRound(1);
   const heldKeys = new Set(), pointerHeld = new Set();
   let last = 0, toastTimer = 0, dialogueTimer = 0, audioContext = null, audioMaster = null;
+  let rumorBuffer = null, nextRumorAudioAt = 0;
+  let upperFeedbackUntil = 0, lowerFeedbackUntil = 0;
 
   function initAudio() {
     if (audioContext) return;
@@ -360,6 +362,35 @@
       playTone(784,.15,.045,'sine',784,.055);
     } else if (kind === 'miss') {
       playTone(185,.21,.11,'sawtooth',75);
+    } else if (kind === 'rumor') {
+      if (!state.soundOn || !audioContext || !audioMaster || audioContext.currentTime < nextRumorAudioAt) return;
+      try {
+        if (!rumorBuffer) {
+          const SAMPLE_RATE = 22050;
+          const SECONDS = .52;
+          rumorBuffer = audioContext.createBuffer(1,SAMPLE_RATE * SECONDS,SAMPLE_RATE);
+          const samples = rumorBuffer.getChannelData(0);
+          const pitches = [113,157,193];
+          let breath = 0;
+          // 다른 높낮이와 말 빠르기의 목소리에 숨소리를 섞는다.
+          for (let i = 0; i < samples.length; i++) {
+            const time = i / SAMPLE_RATE;
+            breath += .19 * (Math.random() * 2 - 1 - breath);
+            let voices = 0;
+            for (let voice = 0; voice < pitches.length; voice++) {
+              const phase = 2 * Math.PI * pitches[voice] * time + 3 * Math.sin(time * (17 + voice * 5) + voice);
+              const syllable = Math.max(0,Math.sin(time * (33 + voice * 9) + voice * 2));
+              voices += syllable * (.025 * Math.sin(phase) + .035 * Math.sin(3 * phase) + .018 * Math.sin(5 * phase) + .08 * breath);
+            }
+            samples[i] = voices * Math.min(1,time / .045,(SECONDS - time) / .16);
+          }
+        }
+        const sound = audioContext.createBufferSource();
+        sound.buffer = rumorBuffer;
+        sound.connect(audioMaster);
+        sound.start();
+        nextRumorAudioAt = audioContext.currentTime + .65;
+      } catch (_) {}
     } else if (kind === 'window') {
       playTone(330,.12,.065,'square',262);
       playTone(262,.13,.05,'square',196,.12);
@@ -399,6 +430,28 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => $('toast').textContent = '',2500);
   }
+  function showMistakeFeedback(side,line) {
+    const panel = $(side === 'upper' ? 'desktop' : 'rhythm-console');
+    if (side === 'lower' || state.elapsed >= upperFeedbackUntil) {
+      panel.classList.remove('fx-miss');
+      void panel.offsetWidth;
+      panel.classList.add('fx-miss');
+    }
+    if (side === 'upper') upperFeedbackUntil = state.elapsed + 1.6;
+    else lowerFeedbackUntil = state.elapsed + 1.6;
+    const bubble = $(`${side}-feedback`);
+    const content = $(`${side}-feedback-text`);
+    if (content.textContent !== line) content.textContent = line;
+    bubble.hidden = false;
+  }
+  function clearMistakeFeedback() {
+    upperFeedbackUntil = lowerFeedbackUntil = 0;
+    $('upper-feedback').hidden = true;
+    $('lower-feedback').hidden = true;
+    $('desktop').classList.remove('fx-miss');
+    $('rhythm-console').classList.remove('fx-miss');
+    $('room').classList.remove('reaction-miss');
+  }
   function nextDeadline() {
     state.deadline = hasNextSlide() ? targetAt(state.slide) : Infinity;
   }
@@ -416,11 +469,9 @@
     state.judgeUntil = state.elapsed + .9;
     state.reaction = kind;
     const consolePanel = $('rhythm-console');
-    consolePanel.classList.remove('fx-perfect','fx-good','fx-miss');
-    $('room').classList.remove('reaction-perfect','reaction-miss');
+    consolePanel.classList.remove('fx-perfect','fx-good');
     void consolePanel.offsetWidth;
-    consolePanel.classList.add(`fx-${kind}`);
-    if (kind !== 'good') $('room').classList.add(`reaction-${kind}`);
+    if (kind !== 'miss') consolePanel.classList.add(`fx-${kind}`);
     $('judgement-popup').textContent = label.split(' · ')[0];
     $('judgement-popup').className = `judgement-popup ${kind}`;
     $('seoyeon').style.backgroundPosition = kind === 'perfect' ? '100% 0' : kind === 'good' ? '33.333% 0' : '66.666% 0';
@@ -452,7 +503,7 @@
     $('judgement-popup').classList.toggle('visible',judging);
     if (!judging && state.reaction) {
       state.reaction = '';
-      $('room').classList.remove('reaction-perfect','reaction-miss');
+      $('rhythm-console').classList.remove('fx-perfect','fx-good');
       $('seoyeon').style.backgroundPosition = '0% 0';
       $('professor').style.backgroundPosition = state.rumor >= 70 ? '66.666% 0' : '0% 0';
     }
@@ -463,6 +514,23 @@
     $('cue').textContent = state.hold ? `HOLD ${directionSigns[state.hold.direction]} · 계속 누르기` : judging ? state.judge : ready ? `지금! ${directionSigns[directionAt(state.slide)]}` : !hasNextSlide() ? '마지막 장 · 발표 마무리' : '← ↓ ↑ → / WASD 노트를 맞춰 슬라이드 넘기기';
     $('suspicion-number').textContent = Math.floor(state.rumor);
     $('suspicion-fill').style.width = `${state.rumor}%`;
+    const upperWarning = state.elapsed < upperFeedbackUntil;
+    const lowerWarning = state.elapsed < lowerFeedbackUntil;
+    const warning = upperWarning || lowerWarning;
+    const wasWarning = $('room').classList.contains('reaction-miss');
+    $('upper-feedback').hidden = !upperWarning;
+    $('lower-feedback').hidden = !lowerWarning;
+    $('desktop').classList.toggle('fx-miss',upperWarning);
+    $('rhythm-console').classList.toggle('fx-miss',lowerWarning);
+    $('room').classList.toggle('reaction-miss',warning);
+    $('room').classList.toggle('reaction-perfect',!warning && judging && state.reaction === 'perfect');
+    if (warning) {
+      $('seoyeon').style.backgroundPosition = '66.666% 0';
+      $('professor').style.backgroundPosition = '66.666% 0';
+    } else if (wasWarning) {
+      $('seoyeon').style.backgroundPosition = state.reaction === 'perfect' ? '100% 0' : state.reaction === 'good' ? '33.333% 0' : '0% 0';
+      $('professor').style.backgroundPosition = state.reaction === 'perfect' ? '100% 0' : state.reaction === 'good' ? '33.333% 0' : state.rumor >= 70 ? '66.666% 0' : '0% 0';
+    }
     if (!$('debug').hidden) $('debug').textContent = `${state.mode} · ${state.elapsed.toFixed(1)}초 · ${state.speed}배속\n위험 알림 ${state.notices.filter(n => n.risk).length} / ${state.combo} 콤보 / 다음 ${directionSigns[directionAt(state.slide)]}\nF 배속 · 1 알림 · T +15초`;
   }
   function modal(kicker,title,body,button,action) {
@@ -478,6 +546,7 @@
   }
   function showTitle() {
     state.mode = 'title';
+    clearMistakeFeedback();
     $('question-bubble').hidden = true;
     $('professor-question').hidden = true;
     $('overlay').hidden = true;
@@ -537,6 +606,8 @@
     Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeIndex:0,endlessNoticeAt:176,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:2,hold:null,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0});
     heldKeys.clear(); pointerHeld.clear();
     configureRound(round);
+    clearMistakeFeedback();
+    nextRumorAudioAt = 0;
     initAudio();
     audioContext?.resume?.();
     nextDeadline();
@@ -695,6 +766,11 @@
     if (!hasNextSlide()) return;
     state.hold = null;
     state.misses++;
+    if (state.rumor < 100) {
+      state.rumor = Math.min(100,state.rumor + 3);
+      playEffect('rumor');
+    }
+    showMistakeFeedback('lower',label.includes('방향') ? '다른 방향을 눌렀네요! · 웅성임 +3' : '슬라이드 타이밍을 놓쳤네요! · 웅성임 +3');
     state.combo = 0;
     state.slide++;
     nextDeadline();
@@ -717,7 +793,7 @@
     hud();
   }
   function releaseHold(direction) {
-    if (state.mode === 'playing' && state.hold?.direction === direction && !isHeld(direction) && state.elapsed < state.hold.endAt) missNote('MISS · 롱노트를 일찍 놓쳤어요');
+    if (state.mode === 'playing' && state.hold?.direction === direction && !isHeld(direction) && state.elapsed < state.hold.endAt) {missNote('MISS · 롱노트를 일찍 놓쳤어요'); if (state.rumor >= 100) end(true);}
   }
   function finishHold() {
     if (!state.hold) return;
@@ -734,7 +810,7 @@
     key.classList.add('flash');
     const offset = state.elapsed - state.deadline;
     if (Math.abs(offset) > hitWindow) return;
-    if (direction !== directionAt(state.slide)) {missNote('MISS · 방향이 달라요'); return;}
+    if (direction !== directionAt(state.slide)) {missNote('MISS · 방향이 달라요'); if (state.rumor >= 100) end(true); return;}
     const perfect = Math.abs(offset) <= perfectWindow;
     const holdDuration = holdDurationAt(state.slide);
     if (holdDuration) {
@@ -755,6 +831,7 @@
   }
   function end(failure) {
     state.mode = failure ? 'failed' : 'result';
+    clearMistakeFeedback();
     state.questionOpen = false;
     $('question-bubble').hidden = true;
     $('professor-question').hidden = true;
@@ -811,6 +888,7 @@
             state.questionOpen = false;
             state.questionIndex++;
             state.questionMisses++;
+            if (state.rumor < 100) playEffect('rumor');
             state.rumor = Math.min(100,state.rumor + 8);
             $('question-bubble').hidden = true;
             toast('질문 미응답 · 웅성임 +8');
@@ -823,7 +901,7 @@
       if (state.playMode === 'endless' && state.endlessPhase >= 2 && !state.windowOpen && state.elapsed >= state.nextWindowAt) openStrayWindow();
       if (state.playMode === 'endless' && state.endlessPhase >= 3 && !state.questionOpen && state.elapsed >= state.nextQuestionAt) openProfessorQuestion();
       if (state.hold && state.elapsed + .000001 >= state.hold.endAt) finishHold();
-      while (!state.hold && hasNextSlide() && state.elapsed + 0.000001 >= state.deadline + hitWindow) {
+      while (state.rumor < 100 && !state.hold && hasNextSlide() && state.elapsed + 0.000001 >= state.deadline + hitWindow) {
         missNote('MISS · 자동으로 넘어감');
       }
       let riskExposureSeconds = 0;
@@ -853,7 +931,15 @@
         if (state.questionAge >= 1 && !state.seen.includes(question)) state.seen.push(question);
       }
       const noticeGain = Math.min(10 * dt * state.speed,riskExposureSeconds * 3);
-      state.rumor = Math.min(100,state.rumor + noticeGain + ((state.windowOpen ? 4 : 0) + (state.playMode === 'endless' && state.questionOpen ? 2.5 : 0)) * dt * state.speed);
+      const windowGain = state.windowOpen ? 4 * dt * state.speed : 0;
+      const questionGain = state.playMode === 'endless' && state.questionOpen ? 2.5 * dt * state.speed : 0;
+      if (state.rumor < 100 && noticeGain + windowGain + questionGain > 0) {
+        if (noticeGain > 0 || windowGain > 0) {
+          showMistakeFeedback('upper',noticeGain > 0 && windowGain > 0 ? '알림이랑 다른 창을 빨리 닫아!' : noticeGain > 0 ? '위험한 알림이 보이고 있어!' : '다른 창이 보이고 있어!');
+        }
+        state.rumor = Math.min(100,state.rumor + noticeGain + windowGain + questionGain);
+        playEffect('rumor');
+      }
       if (state.rumor >= 70 && !state.reaction) $('professor').style.backgroundPosition = '66.666% 0';
       hud();
       if (state.rumor >= 100) end(true);

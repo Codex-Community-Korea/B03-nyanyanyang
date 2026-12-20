@@ -24,8 +24,25 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname,'../game.js'),
 });
 elements.get('endless-btn').onclick();
 const clicked = new Set();
+const arrows = {'←':'left','↓':'down','↑':'up','→':'right'};
+let heldButton = null;
+function hitNote() {
+  const note = elements.get('rhythm-note-0');
+  if (heldButton && !note.className.includes('holding')) {
+    heldButton.onpointerup();
+    heldButton = null;
+  }
+  if (!heldButton && note.style.display === 'grid' && Math.abs(parseFloat(note.style.top) - 78) <= 5) {
+    const button = elements.get("key-" + arrows[note.textContent]);
+    if (note.className.includes('long')) {
+      heldButton = button;
+      button.onpointerdown({preventDefault(){},pointerId:1});
+    } else button.onclick();
+  }
+}
 for(let i=1;i<=1900;i++){
   frame(i*50);
+  hitNote();
   for(const item of elements.get('notifications').children){
     if(item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
   }
@@ -45,6 +62,7 @@ if (!elements.get('opening-line').textContent.includes('새 학기')) throw new 
 elements.get('opening-skip').onclick();
 for(let i=1901;i<=3102;i++){
   frame(i*50);
+  hitNote();
   for(const item of elements.get('notifications').children){
     if(item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
   }
