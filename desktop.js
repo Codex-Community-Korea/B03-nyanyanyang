@@ -6,9 +6,11 @@
   const FEEDBACK_MS = 1500;
   const layer = document.getElementById('hazard-layer');
   const debugPanel = document.getElementById('debug-panel');
+  const main = document.querySelector('main');
   let initialized = false;
   let speed = 1;
   let previousHazards = null;
+  let previousScreen = null;
   let previousDismissals = 0;
   let feedbackUntilMs = 0;
 
@@ -16,6 +18,7 @@
     init() {
       if (initialized) return;
       initialized = true;
+      Fx.init();
       let state = Game.createGame(ROUND_DATA);
       let lastTime = null;
 
@@ -56,7 +59,7 @@
 
       Hazards.bind(layer, {
         onDismiss(hazardId) {
-          Game.dismissHazard(state, hazardId);
+          if (Game.dismissHazard(state, hazardId)) Fx.playTone('dismissed');
           Desktop.render(state);
         },
         onMove(hazardId, rect) {
@@ -64,7 +67,7 @@
           Desktop.render(state);
         },
         onDrop(hazardId) {
-          Game.dropHazard(state, hazardId);
+          if (Game.dropHazard(state, hazardId)) Fx.playTone('dismissed');
           Desktop.render(state);
         }
       });
@@ -106,6 +109,10 @@
       for (const screen of SCREENS) {
         const element = document.getElementById(screen + '-screen');
         if (element.hidden !== (state.screen !== screen)) element.hidden = state.screen !== screen;
+      }
+      if (previousScreen !== state.screen) {
+        main.scrollTop = 0;
+        previousScreen = state.screen;
       }
 
       const round = state.rounds.find(item => item.id === state.roundId);
@@ -159,6 +166,7 @@
 
       Hazards.render(layer, state);
       Presentation.render(state);
+      Fx.render(state);
       if (DEBUG) {
         const lines = [
           `경과 ${(state.elapsedMs / 1000).toFixed(2)}초 · 게이지 ${state.gauge.toFixed(2)} · ${speed}배속`
