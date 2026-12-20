@@ -250,5 +250,48 @@ for (const [index, round] of ROUND_DATA.entries()) {
   Game.continueGame(state);
 }
 assert.equal(state.screen, 'ending');
+
+// 실제 대본에서 반응 시간과 위험 요소 한 번을 놓쳤을 때의 여유를 검사한다.
+for (const [index, round] of ROUND_DATA.entries()) {
+  const risks = round.hazards.filter(hazard => hazard.dangerousFor.includes(round.id));
+  const scenarios = [
+    { delayMs: 1000, expectedGauge: [40, 60, 70][index] },
+    { delayMs: 1250, expectedGauge: [50, 75, 87.5][index] },
+    { delayMs: 1500, expectedGauge: [60, 90, 100][index] },
+    ...risks.map(missed => ({ delayMs: 1000, missed }))
+  ];
+  for (const { delayMs, expectedGauge, missed } of scenarios) {
+    const attempt = Game.createGame(ROUND_DATA);
+    Game.startRound(attempt, round.id);
+    const actions = [
+      ...CUES[index].map(time => ({ time: time + 500 })),
+      ...risks.filter(hazard => hazard !== missed).map(hazard => ({
+        time: hazard.spawnAtMs + delayMs,
+        hazard
+      }))
+    ].sort((a, b) => a.time - b.time);
+    for (const { time, hazard } of actions) {
+      Game.advanceTime(attempt, time - attempt.elapsedMs);
+      if (attempt.screen !== 'round') break;
+      if (!hazard) {
+        assert.equal(Game.advanceSlide(attempt), true);
+      } else if (hazard.kind === 'file') {
+        assert.equal(Game.moveHazard(attempt, hazard.id, OUTSIDE), true);
+        assert.equal(Game.dropHazard(attempt, hazard.id), true);
+      } else {
+        assert.equal(Game.dismissHazard(attempt, hazard.id), true);
+      }
+    }
+    Game.advanceTime(attempt, round.durationMs - attempt.elapsedMs);
+    assert.equal(attempt.screen, expectedGauge === 100 ? 'failure' : 'result');
+    if (missed) {
+      assert.ok(attempt.gauge < 100, missed.id);
+      assert.equal(attempt.result.accuracy, 1);
+    } else {
+      assert.equal(attempt.gauge, expectedGauge);
+    }
+  }
+}
+
 assert.deepEqual(ROUND_DATA, ORIGINAL);
 console.log('게임 엔진과 세 라운드 검증 통과');
