@@ -159,27 +159,79 @@
   }
   const targetAt = index => index < cueTotal ? beatTimes[index] : rhythmCycle + (index - cueTotal + 1) * 2;
   const hasNextSlide = () => state.playMode === 'endless' || state.slide < cueTotal;
-  const state = {mode:'title',playMode:'story',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',beatPulse:0,nextPulseAt:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0};
+  const state = {mode:'title',playMode:'story',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0};
   configureRound(1);
-  let last = 0, toastTimer = 0, dialogueTimer = 0, audioContext = null;
+  let last = 0, toastTimer = 0, dialogueTimer = 0, audioContext = null, audioMaster = null;
 
   function initAudio() {
     if (audioContext) return;
     const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
-    if (Context) try { audioContext = new Context(); } catch (_) {}
+    if (Context) try {
+      audioContext = new Context();
+      audioMaster = audioContext.createGain();
+      audioMaster.gain.value = state.soundOn ? .42 : 0;
+      audioMaster.connect(audioContext.destination);
+    } catch (_) { audioContext = null; audioMaster = null; }
   }
-  function playBeat(strong) {
-    if (!state.soundOn || !audioContext) return;
+  function playTone(frequency,seconds,volume,type='triangle',endFrequency=frequency,delay=0) {
+    if (!state.soundOn || !audioContext || !audioMaster) return;
     try {
       const osc = audioContext.createOscillator();
       const gain = audioContext.createGain();
-      osc.type = 'square';
-      osc.frequency.value = strong ? 880 : 520;
-      gain.gain.setValueAtTime(.026,audioContext.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime + .055);
-      osc.connect(gain); gain.connect(audioContext.destination);
-      osc.start(); osc.stop(audioContext.currentTime + .06);
+      const at = audioContext.currentTime + delay;
+      osc.type = type;
+      osc.frequency.setValueAtTime(frequency,at);
+      if (endFrequency !== frequency) osc.frequency.exponentialRampToValueAtTime(endFrequency,at + seconds);
+      gain.gain.setValueAtTime(.0001,at);
+      gain.gain.linearRampToValueAtTime(volume,at + Math.min(.012,seconds / 4));
+      gain.gain.exponentialRampToValueAtTime(.0001,at + seconds);
+      osc.connect(gain); gain.connect(audioMaster);
+      osc.start(at); osc.stop(at + seconds + .01);
     } catch (_) {}
+  }
+  const round1Lead = [523,0,659,0,784,659,587,0,698,0,784,0,880,784,659,0];
+  const round2Lead = [392,523,587,784,440,587,659,880,349,440,523,698,392,494,587,784];
+  const roots = [131,175,110,147];
+  function playGroove(beat) {
+    const fast = state.round === 2;
+    const step = beat % 8;
+    const root = roots[Math.floor(beat / (fast ? 16 : 32)) % roots.length];
+    if (step === 0 || step === 4 || (fast && step === 3)) playTone(fast ? 150 : 125,.14,fast ? .19 : .13,'sine',45);
+    if (step === 2 || step === 6) {
+      playTone(fast ? 240 : 200,.085,fast ? .055 : .032,'sawtooth',92);
+      playTone(1100,.025,fast ? .018 : .012,'square');
+    }
+    if (fast || step % 2 === 0) playTone(fast ? 1800 : 1450,.018,fast ? .012 : .008,'square');
+    if (step === 0 || step === 4 || (fast && step === 6)) playTone(root,.23,fast ? .052 : .036,fast ? 'sawtooth' : 'triangle');
+    const melody = (fast ? round2Lead : round1Lead)[beat % 16];
+    if (melody) playTone(melody,fast ? .12 : .18,fast ? .027 : .032,fast ? 'square' : 'triangle');
+  }
+  function playEffect(kind) {
+    if (kind === 'perfect') {
+      playTone(659,.16,.095,'triangle');
+      playTone(988,.19,.075,'triangle',988,.045);
+      playTone(1319,.22,.06,'sine',1319,.09);
+    } else if (kind === 'good') {
+      playTone(587,.13,.07,'triangle');
+      playTone(784,.15,.045,'sine',784,.055);
+    } else if (kind === 'miss') {
+      playTone(185,.21,.11,'sawtooth',75);
+    } else if (kind === 'window') {
+      playTone(330,.12,.065,'square',262);
+      playTone(262,.13,.05,'square',196,.12);
+    } else if (kind === 'close') {
+      playTone(523,.08,.055,'triangle');
+      playTone(784,.12,.05,'triangle',784,.07);
+    } else if (kind === 'finish') {
+      [523,659,784,1047].forEach((note,i) => playTone(note,.22,.055,'triangle',note,i * .09));
+    } else if (kind === 'fail') {
+      [220,165,110].forEach((note,i) => playTone(note,.24,.065,'sawtooth',note,i * .1));
+    }
+  }
+  function musicTime(note,step) {
+    const begin = note === 0 ? 0 : targetAt(note - 1);
+    const end = targetAt(note);
+    return begin + (end - begin) * step / (state.round === 2 ? 4 : 8);
   }
 
   function say(name,line,seconds=5) {
@@ -215,6 +267,7 @@
     $('slide-foot-count').textContent = state.playMode === 'endless' ? `${String(state.slide + 1).padStart(2,'0')} / ∞` : `${String(state.slide + 1).padStart(2,'0')} / ${String(activeSlides.length).padStart(2,'0')}`;
   }
   function showJudgement(kind,label) {
+    playEffect(kind);
     state.judge = label;
     state.judgeUntil = state.elapsed + .9;
     state.reaction = kind;
@@ -328,7 +381,7 @@
     renderOpening();
   }
   function start(playMode='story',round=1) {
-    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',beatPulse:0,nextPulseAt:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0});
+    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0});
     configureRound(round);
     initAudio();
     audioContext?.resume?.();
@@ -397,6 +450,7 @@
     $('stray-title').textContent = title;
     $('stray-detail').textContent = detail;
     $('stray-window').hidden = false;
+    playEffect('window');
     toast('다른 창이 발표 화면 위에 열렸습니다!');
   }
   function closeStrayWindow() {
@@ -404,6 +458,7 @@
     state.windowOpen = false;
     $('stray-window').hidden = true;
     state.windowIndex++;
+    playEffect('close');
     toast('다른 창을 닫았습니다.');
   }
   function missNote(label='MISS · 노트를 놓쳤어요') {
@@ -448,12 +503,14 @@
     for (const n of state.notices) if (n.risk && n.visibleTime >= 1 && !state.seen.includes(n.message)) state.seen.push(n.message);
     const seen = state.seen.join(' / ') || '없음';
     if (state.playMode === 'endless') {
+      playEffect('fail');
       const survived = Math.floor(state.elapsed);
       const time = `${String(Math.floor(survived / 60)).padStart(2,'0')}:${String(survived % 60).padStart(2,'0')}`;
       modal('무한 모드 · 기록 종료',`버틴 시간 ${time}`,`최고 콤보 ${state.maxCombo} · 넘긴 슬라이드 ${state.slide + 1}장 · PERFECT ${state.perfect} / GOOD ${state.good} / MISS ${state.misses} · 들킨 문구: ${seen}`,'다시 도전',() => start('endless'));
       return;
     }
     if (failure) {
+      playEffect('fail');
       const line = state.round === 2 ? '방금 화면에 다른 창이 떴는데요?' : '잠깐, 방금 그거 뭐죠?';
       say('교수님',line,0);
       modal(`ROUND 0${state.round} · 발표 중단`,line,`웅성임이 100이 되었습니다.\n들킨 문구: ${seen}`,'이 발표 다시 하기',() => start('story',state.round));
@@ -461,17 +518,20 @@
     }
     const score = Math.max(0,Math.round(100 - state.rumor * .35 - state.misses * 2 - state.good * .6 - state.mistakes * 9));
     const grade = score >= 95 ? 'A+' : score >= 90 ? 'A0' : score >= 85 ? 'B+' : score >= 75 ? 'B0' : score >= 65 ? 'C+' : score >= 55 ? 'C0' : score >= 45 ? 'D+' : score >= 35 ? 'D0' : 'F';
+    playEffect(score >= 55 ? 'finish' : 'fail');
     modal(`ROUND 0${state.round} · 발표 완료`,`학점 ${grade} · ${score}점`,`최고 콤보 ${state.maxCombo} · PERFECT ${state.perfect} / GOOD ${state.good} / MISS ${state.misses} · 안전 알림 오처리 ${state.mistakes}회 · 들킨 문구: ${seen}`,state.round === 1 ? '다음 이야기 ▶' : '2라운드 다시 하기',state.round === 1 ? showBetween : () => start('story',2));
   }
   function tick(now) {
     const dt = Math.min(.12,(now - last) / 1000 || 0); last = now;
     if (state.mode === 'playing') {
       state.elapsed += dt * state.speed;
-      if (state.elapsed >= state.nextPulseAt) {
-        playBeat(state.beatPulse % 4 === 0);
-        state.beatPulse++;
-        state.nextPulseAt = state.elapsed + (state.round === 2 ? .4 - .17 * Math.min(1,state.elapsed / duration) : .65 - .3 * Math.min(1,state.elapsed / duration));
+      let lastMusicBeat = -1, skipped = 0;
+      while (state.elapsed + .0001 >= musicTime(state.musicNote,state.musicStep) && skipped++ < 1000) {
+        lastMusicBeat = state.musicBeat++;
+        state.musicStep++;
+        if (state.musicStep >= (state.round === 2 ? 4 : 8)) {state.musicStep = 0;state.musicNote++;}
       }
+      if (lastMusicBeat >= 0) playGroove(lastMusicBeat);
       while (state.spawn < activeNotices.length && state.elapsed >= activeNotices[state.spawn][0]) {
         const n = activeNotices[state.spawn++]; addNotice(n[1],n[2],n[3]);
       }
@@ -518,8 +578,10 @@
   $('beat-sound').onclick = () => {
     state.soundOn = !state.soundOn;
     $('beat-sound').textContent = state.soundOn ? '♪' : '×';
-    $('beat-sound').setAttribute('aria-label',state.soundOn ? '박자 소리 끄기' : '박자 소리 켜기');
-    if (state.soundOn) audioContext?.resume?.();
+    $('beat-sound').setAttribute('aria-label',state.soundOn ? '게임 소리 끄기' : '게임 소리 켜기');
+    $('beat-sound').title = state.soundOn ? '게임 소리 끄기' : '게임 소리 켜기';
+    if (audioMaster) audioMaster.gain.value = state.soundOn ? .42 : 0;
+    if (state.soundOn) {audioContext?.resume?.();playEffect('close');}
   };
   document.addEventListener('keydown',e => {
     if (state.mode === 'opening') {
