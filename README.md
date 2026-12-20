@@ -6,7 +6,26 @@ Campus War 2026 참가작, B03 냐냐냥.
 
 ## 로컬 실행
 
-저장소를 내려받습니다. ZIP으로 받았다면 압축을 푼 뒤, 저장소 루트의 `index.html`을 브라우저에서 엽니다. HTML, CSS, 일반 JavaScript를 지원하는 브라우저에서 실행합니다. 설치, 서버, 인터넷 연결이 필요하지 않습니다.
+### ZIP으로 내려받아 실행
+
+1. GitHub 저장소에서 **Code → Download ZIP**을 선택합니다.
+2. ZIP 파일의 압축을 풀고, `index.html`과 `assets/`가 함께 들어 있는 폴더를 엽니다.
+3. `index.html`을 더블클릭해 브라우저에서 엽니다. 시작 화면에서 **스토리 모드** 또는 **무한 모드**를 선택합니다.
+
+### Git으로 내려받아 실행
+
+```bash
+git clone https://github.com/Codex-Community-Korea/B03-nyanyanyang.git
+cd B03-nyanyanyang
+```
+
+이 폴더의 `index.html`을 브라우저에서 엽니다. Windows PowerShell에서는 같은 폴더에서 다음 명령으로 열 수 있습니다.
+
+```powershell
+Start-Process .\index.html
+```
+
+파일을 내려받은 뒤에는 게임 실행에 별도 설치, 로컬 서버, 인터넷 연결이 필요하지 않습니다.
 
 ## 핵심 플레이
 
