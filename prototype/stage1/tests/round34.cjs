@@ -24,16 +24,20 @@ const el = id => elements.get(id);
 const clicked = new Set();
 const arrows = {'←':'left','↓':'down','↑':'up','→':'right'};
 let clock = 0;
+let heldButton = null;
 function advanceFrame({dismiss=true,hit=true,window=true}={}) {
-  frame(clock += 100);
+  frame(clock += 50);
   if (!el('overlay').hidden) return;
+  if (heldButton && !el('rhythm-note-0').className.includes('holding')) {heldButton.onpointerup();heldButton=null;}
   if (dismiss) for (const item of el('notifications').children) {
     if (item.className === 'notice risk' && !clicked.has(item)) {clicked.add(item);item.onclick();}
   }
   if (window && !el('stray-window').hidden) el('stray-close').onclick();
   const note = el('rhythm-note-0');
-  if (hit && note.style.display === 'grid' && Math.abs(parseFloat(note.style.top)-78) <= 5) {
-    el(`key-${arrows[note.textContent]}`).onclick();
+  if (hit && !heldButton && note.style.display === 'grid' && Math.abs(parseFloat(note.style.top)-78) <= 5) {
+    const button = el(`key-${arrows[note.textContent]}`);
+    if (note.className.includes('long')) {heldButton=button;button.onpointerdown({preventDefault(){},pointerId:1});}
+    else button.onclick();
   }
 }
 function finishRound() {

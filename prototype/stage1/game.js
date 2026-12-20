@@ -10,7 +10,7 @@
     {chapter:'3월 · 첫 회의',speaker:'나',line:'처음 만난 세 사람과 한 학기 동안 한 조가 됐다. 첫 주제는 「대학생의 수면과 학습」으로 정했다.'},
     {chapter:'4월 · 첫 발표 날',speaker:'서연',line:'자료는 준비됐어. 네가 발표하는 동안 우리는 옆에서 관객 반응을 볼게.',focus:'seoyeon',pose:1},
     {chapter:'4월 · 첫 발표 날',speaker:'교수님',line:'4조, 시작하세요. 발표 화면을 공유해 주시고요.',focus:'professor',pose:1},
-    {chapter:'조작 연습 · 1 / 3',speaker:'서연',line:'아래 네 칸으로 노트가 내려와. 판정선에 닿을 때 같은 방향키 ← ↓ ↑ →를 눌러 슬라이드를 넘겨!',focus:'seoyeon',pose:0,tip:'← ↓ ↑ →'},
+    {chapter:'조작 연습 · 1 / 3',speaker:'서연',line:'노트가 판정선에 닿으면 방향키나 WASD를 눌러! 긴 노트는 꼬리가 끝날 때까지 누르고 있어야 해.',focus:'seoyeon',pose:0,tip:'방향키 / WASD · 롱노트는 길게'},
     {chapter:'조작 연습 · 2 / 3',speaker:'지우',line:'PPT 위 메시지는 위험한 것만 클릭해서 가려 줘. 학교 공지 같은 안전한 알림을 지우면 감점이야.',focus:'jiwoo',pose:1,tip:'위험 알림 클릭'},
     {chapter:'조작 연습 · 3 / 3',speaker:'민재',line:'PERFECT나 GOOD을 이어서 콤보를 쌓아 봐. 노트를 놓치거나 다른 방향을 누르면 MISS야.',focus:'minjae',pose:1,tip:'콤보 · 판정'},
     {chapter:'ROUND 01 · 첫 발표',speaker:'나',line:'심호흡 한 번. 이제 화면을 공유하고, 첫 발표를 끝까지 해 보자.'}
@@ -286,6 +286,7 @@
   const directionPattern = ['left','down','up','right','down','left','up','right','left','up','down','right','up','left','right','down'];
   const directionSigns = {left:'←',down:'↓',up:'↑',right:'→'};
   const directionAt = index => directionPattern[index % directionPattern.length];
+  const holdDurationAt = index => index >= 4 && index % 7 === 4 ? Math.min(1.25,gapAt(index + 1) * .72) : 0;
   function configureRound(round) {
     state.round = round;
     activeSlides = [slides,round2Slides,round3Slides,round4Slides][round - 1];
@@ -301,8 +302,9 @@
   }
   const targetAt = index => index < cueTotal ? beatTimes[index] : rhythmCycle + (index - cueTotal + 1) * 2;
   const hasNextSlide = () => state.playMode === 'endless' || state.slide < cueTotal;
-  const state = {mode:'title',playMode:'story',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0};
+  const state = {mode:'title',playMode:'story',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:2,hold:null,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0};
   configureRound(1);
+  const heldKeys = new Set(), pointerHeld = new Set();
   let last = 0, toastTimer = 0, dialogueTimer = 0, audioContext = null, audioMaster = null;
 
   function initAudio() {
@@ -429,21 +431,24 @@
     $('time-label').textContent = state.playMode === 'endless' ? '버틴 시간' : '남은 시간';
     $('time').textContent = `${String(Math.floor(clock / 60)).padStart(2,'0')}:${String(clock % 60).padStart(2,'0')}`;
     const offset = state.elapsed - state.deadline;
-    const ready = hasNextSlide() && Math.abs(offset) <= hitWindow;
-    $('rhythm-console').classList.toggle('is-ready',ready);
+    const ready = hasNextSlide() && !state.hold && Math.abs(offset) <= hitWindow;
+    $('rhythm-console').classList.toggle('is-ready',ready || !!state.hold);
     for (let i = 0; i < 4; i++) {
       const note = $(`rhythm-note-${i}`);
       const target = state.playMode === 'story' && state.slide + i >= cueTotal ? undefined : targetAt(state.slide + i);
       const away = target - state.elapsed;
       const direction = directionAt(state.slide + i);
       const fallLead = fallLeadAt(state.slide + i);
-      note.style.display = target !== undefined && away >= -hitWindow && away <= fallLead ? 'grid' : 'none';
+      const holding = i === 0 && state.hold;
+      const longDuration = holdDurationAt(state.slide + i);
+      note.style.display = target !== undefined && (holding || (away >= -hitWindow && away <= fallLead)) ? 'grid' : 'none';
       note.style.left = `${(Object.keys(directionSigns).indexOf(direction) + .5) * 25}%`;
-      note.style.top = `${78 - away / fallLead * 85}%`;
+      note.style.top = holding ? '78%' : `${78 - away / fallLead * 85}%`;
+      note.style.setProperty?.('--tail-height',`${Math.round((holding ? Math.max(0,state.hold.endAt - state.elapsed) : longDuration) / fallLead * ($('rhythm-board').clientHeight || 160) * .85)}px`);
       note.textContent = directionSigns[direction];
-      note.className = `falling-note ${direction}${i === 0 ? ' current' : ''}`;
+      note.className = `falling-note ${direction}${i === 0 ? ' current' : ''}${longDuration ? ' long' : ''}${holding ? ' holding' : ''}`;
     }
-    const judging = state.elapsed < state.judgeUntil;
+    const judging = !!state.hold || state.elapsed < state.judgeUntil;
     $('judgement-popup').classList.toggle('visible',judging);
     if (!judging && state.reaction) {
       state.reaction = '';
@@ -452,10 +457,10 @@
       $('professor').style.backgroundPosition = state.rumor >= 70 ? '66.666% 0' : '0% 0';
     }
     $('combo-count').textContent = state.combo;
-    $('tempo-display').textContent = `${(gapAt(0) / gapAt(state.slide)).toFixed(1)}× SPEED`;
-    $('beat-judgement').textContent = judging ? state.judge : !hasNextSlide() ? '마지막 장' : '노트가 판정선에 닿으면 같은 방향키!';
-    $('cue').classList.toggle('active',ready);
-    $('cue').textContent = judging ? state.judge : ready ? `지금! ${directionSigns[directionAt(state.slide)]}` : !hasNextSlide() ? '마지막 장 · 발표 마무리' : '← ↓ ↑ → 노트를 맞춰 슬라이드 넘기기';
+    $('tempo-display').textContent = `${(state.speed * gapAt(0) / gapAt(state.slide)).toFixed(1)}× SPEED`;
+    $('beat-judgement').textContent = state.hold ? 'HOLD · 꼬리 끝까지 누르세요!' : judging ? state.judge : !hasNextSlide() ? '마지막 장' : '노트가 판정선에 닿으면 같은 방향키!';
+    $('cue').classList.toggle('active',ready || !!state.hold);
+    $('cue').textContent = state.hold ? `HOLD ${directionSigns[state.hold.direction]} · 계속 누르기` : judging ? state.judge : ready ? `지금! ${directionSigns[directionAt(state.slide)]}` : !hasNextSlide() ? '마지막 장 · 발표 마무리' : '← ↓ ↑ → / WASD 노트를 맞춰 슬라이드 넘기기';
     $('suspicion-number').textContent = Math.floor(state.rumor);
     $('suspicion-fill').style.width = `${state.rumor}%`;
     if (!$('debug').hidden) $('debug').textContent = `${state.mode} · ${state.elapsed.toFixed(1)}초 · ${state.speed}배속\n위험 알림 ${state.notices.filter(n => n.risk).length} / ${state.combo} 콤보 / 다음 ${directionSigns[directionAt(state.slide)]}\nF 배속 · 1 알림 · T +15초`;
@@ -529,7 +534,8 @@
     renderOpening();
   }
   function start(playMode='story',round=1) {
-    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:1,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0});
+    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeIndex:0,endlessNoticeAt:176,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:2,hold:null,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0});
+    heldKeys.clear(); pointerHeld.clear();
     configureRound(round);
     initAudio();
     audioContext?.resume?.();
@@ -687,6 +693,7 @@
   }
   function missNote(label='MISS · 노트를 놓쳤어요') {
     if (!hasNextSlide()) return;
+    state.hold = null;
     state.misses++;
     state.combo = 0;
     state.slide++;
@@ -695,16 +702,9 @@
     showJudgement('miss',label);
     hud();
   }
-  function slideKey(direction) {
-    if (state.mode !== 'playing' || !hasNextSlide()) return;
-    const key = $(`key-${direction}`);
-    key.classList.remove('flash');
-    void key.offsetWidth;
-    key.classList.add('flash');
-    const offset = state.elapsed - state.deadline;
-    if (Math.abs(offset) > hitWindow) return;
-    if (direction !== directionAt(state.slide)) {missNote('MISS · 방향이 달라요'); return;}
-    const perfect = Math.abs(offset) <= perfectWindow;
+  const physicalKeys = {left:['ArrowLeft','KeyA'],down:['ArrowDown','KeyS'],up:['ArrowUp','KeyW'],right:['ArrowRight','KeyD']};
+  const isHeld = direction => pointerHeld.has(direction) || physicalKeys[direction].some(key => heldKeys.has(key));
+  function completeHit(perfect,long=false) {
     state.hits++;
     if (perfect) state.perfect++;
     else state.good++;
@@ -713,8 +713,39 @@
     state.slide++;
     nextDeadline();
     drawSlide();
-    showJudgement(perfect ? 'perfect' : 'good',perfect ? 'PERFECT · 박자 딱 맞음' : 'GOOD · 슬라이드 넘김');
+    showJudgement(perfect ? 'perfect' : 'good',perfect ? `PERFECT · ${long ? '롱노트 완료' : '박자 딱 맞음'}` : `GOOD · ${long ? '롱노트 완료' : '슬라이드 넘김'}`);
     hud();
+  }
+  function releaseHold(direction) {
+    if (state.mode === 'playing' && state.hold?.direction === direction && !isHeld(direction) && state.elapsed < state.hold.endAt) missNote('MISS · 롱노트를 일찍 놓쳤어요');
+  }
+  function finishHold() {
+    if (!state.hold) return;
+    const {direction,perfect} = state.hold;
+    state.hold = null;
+    if (isHeld(direction)) completeHit(perfect,true);
+    else missNote('MISS · 롱노트를 놓쳤어요');
+  }
+  function slideKey(direction) {
+    if (state.mode !== 'playing' || !hasNextSlide() || state.hold) return;
+    const key = $(`key-${direction}`);
+    key.classList.remove('flash');
+    void key.offsetWidth;
+    key.classList.add('flash');
+    const offset = state.elapsed - state.deadline;
+    if (Math.abs(offset) > hitWindow) return;
+    if (direction !== directionAt(state.slide)) {missNote('MISS · 방향이 달라요'); return;}
+    const perfect = Math.abs(offset) <= perfectWindow;
+    const holdDuration = holdDurationAt(state.slide);
+    if (holdDuration) {
+      state.hold = {direction,perfect,endAt:state.deadline + holdDuration};
+      state.judge = 'HOLD · 계속 누르기';
+      state.judgeUntil = state.hold.endAt;
+      $('judgement-popup').textContent = 'HOLD';
+      $('judgement-popup').className = 'judgement-popup good';
+      playTone(440,.08,.035);
+      hud();
+    } else completeHit(perfect);
   }
   function pause() {
     if (state.mode === 'playing') {
@@ -791,7 +822,8 @@
       }
       if (state.playMode === 'endless' && state.endlessPhase >= 2 && !state.windowOpen && state.elapsed >= state.nextWindowAt) openStrayWindow();
       if (state.playMode === 'endless' && state.endlessPhase >= 3 && !state.questionOpen && state.elapsed >= state.nextQuestionAt) openProfessorQuestion();
-      while (hasNextSlide() && state.elapsed + 0.000001 >= state.deadline + hitWindow) {
+      if (state.hold && state.elapsed + .000001 >= state.hold.endAt) finishHold();
+      while (!state.hold && hasNextSlide() && state.elapsed + 0.000001 >= state.deadline + hitWindow) {
         missNote('MISS · 자동으로 넘어감');
       }
       let riskExposureSeconds = 0;
@@ -840,7 +872,18 @@
   $('stray-close').onclick = closeStrayWindow;
   $('question-bubble').onclick = closeQuestion;
   $('professor-question').onclick = closeProfessorQuestion;
-  for (const direction of Object.keys(directionSigns)) $(`key-${direction}`).onclick = () => slideKey(direction);
+  for (const direction of Object.keys(directionSigns)) {
+    const button = $(`key-${direction}`);
+    button.onpointerdown = e => {
+      pointerHeld.add(direction);
+      e.preventDefault?.();
+      button.setPointerCapture?.(e.pointerId);
+      slideKey(direction);
+    };
+    button.onpointerup = () => {pointerHeld.delete(direction);releaseHold(direction);};
+    button.onpointercancel = () => {pointerHeld.delete(direction);releaseHold(direction);};
+    button.onclick = e => {if (!e || e.detail === 0) slideKey(direction);};
+  }
   $('pause-btn').onclick = pause;
   $('beat-sound').onclick = () => {
     state.soundOn = !state.soundOn;
@@ -858,15 +901,24 @@
     }
     if (e.key === 'Escape') {pause(); return;}
     if (state.mode !== 'playing') return;
-    const arrowKeys = {ArrowLeft:'left',ArrowDown:'down',ArrowUp:'up',ArrowRight:'right'};
-    if (arrowKeys[e.key]) {e.preventDefault(); if (!e.repeat) slideKey(arrowKeys[e.key]);}
+    const input = {ArrowLeft:'left',ArrowDown:'down',ArrowUp:'up',ArrowRight:'right',a:'left',s:'down',w:'up',d:'right'};
+    const direction = input[e.key?.length === 1 ? e.key.toLowerCase() : e.key];
+    if (direction) {e.preventDefault();heldKeys.add(e.code || e.key);if (!e.repeat) slideKey(direction);}
     if (location.search.includes('debug=1')) {
       if (e.key.toLowerCase() === 'f' && !e.repeat) {state.speed = state.speed === 1 ? 2 : 1; toast(`${state.speed}배속`);}
       if (e.key === '1') addNotice('뒷담방','교수님 오늘도 늦음ㅋㅋ',true);
       if (e.key.toLowerCase() === 't') state.elapsed = state.playMode === 'endless' ? state.elapsed + 15 : Math.min(duration,state.elapsed + 15);
     }
   });
-  document.addEventListener('visibilitychange',() => {if (document.hidden && state.mode === 'playing') pause();});
+  document.addEventListener('keyup',e => {
+    const input = {ArrowLeft:'left',ArrowDown:'down',ArrowUp:'up',ArrowRight:'right',a:'left',s:'down',w:'up',d:'right'};
+    const direction = input[e.key?.length === 1 ? e.key.toLowerCase() : e.key];
+    if (!direction) return;
+    e.preventDefault();
+    heldKeys.delete(e.code || e.key);
+    releaseHold(direction);
+  });
+  document.addEventListener('visibilitychange',() => {if (document.hidden && state.mode === 'playing') {heldKeys.clear();pointerHeld.clear();pause();}});
   if (location.search.includes('debug=1')) $('debug').hidden = false;
   hud(); requestAnimationFrame(tick);
 })();
