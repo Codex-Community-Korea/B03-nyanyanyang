@@ -303,16 +303,18 @@
   const hasNextSlide = () => state.playMode === 'endless' || state.slide < cueTotal;
   const state = {mode:'title',playMode:'story',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:2,hold:null,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0};
   configureRound(1);
-  const heldKeys = new Set(), pointerHeld = new Set();
+  const heldKeys = new Map(), pointerHeld = new Map();
+  const DIRECTION_KEYS = {ArrowLeft:'left',ArrowDown:'down',ArrowUp:'up',ArrowRight:'right',a:'left',s:'down',w:'up',d:'right'};
+  let focusBeforePause = null;
   let last = 0, toastTimer = 0, dialogueTimer = 0, audioContext = null, audioMaster = null;
   let rumorBuffer = null, nextRumorAudioAt = 0;
   let upperFeedbackUntil = 0, lowerFeedbackUntil = 0;
 
   function initAudio() {
-    if (audioContext) return;
+    if (audioMaster) return;
     const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
-    if (Context) try {
-      audioContext = new Context();
+    if (audioContext || Context) try {
+      audioContext ??= new Context();
       audioMaster = audioContext.createGain();
       audioMaster.gain.value = state.soundOn ? .42 : 0;
       audioMaster.connect(audioContext.destination);
@@ -562,6 +564,7 @@
     if (!$('debug').hidden) $('debug').textContent = `${state.mode} · ${state.elapsed.toFixed(1)}초 · ${state.speed}배속\n위험 알림 ${state.notices.filter(n => n.risk).length} / ${state.combo} 콤보 / 다음 ${directionSigns[directionAt(state.slide)]}\nF 배속 · 1 알림 · T +15초`;
   }
   function modal(kicker,title,body,button,action) {
+    $('game').inert = true;
     $('overlay').hidden = false;
     $('modal').replaceChildren();
     const isReport = typeof body !== 'string';
@@ -570,6 +573,7 @@
     const content = document.createElement(isReport ? 'div' : 'p');
     const b = document.createElement('button'), home = document.createElement('button');
     small.textContent = kicker; h.textContent = title; b.textContent = button;
+    h.id = 'modal-title';
     if (isReport) {
       h.className = title === '학점 F' ? 'report-grade report-grade-f' : 'report-grade';
       content.className = 'report-content';
@@ -615,9 +619,12 @@
     b.onclick = action;
     home.textContent = '타이틀로'; home.className = 'secondary'; home.onclick = showTitle;
     $('modal').append(small,h,content,b,home);
+    b.focus?.({preventScroll:true});
   }
   function showTitle() {
     state.mode = 'title';
+    $('game').inert = true;
+    focusBeforePause = null;
     clearMistakeFeedback();
     $('question-bubble').hidden = true;
     $('professor-question').hidden = true;
@@ -625,6 +632,7 @@
     $('title-screen').hidden = false;
     $('opening-screen').hidden = true;
     $('toast').textContent = '';
+    $('story-btn').focus?.({preventScroll:true});
   }
   function renderOpening() {
     const scene = activeScenes[openingStep];
@@ -654,6 +662,7 @@
     $('overlay').hidden = true;
     $('opening-screen').hidden = false;
     renderOpening();
+    $('opening-next').focus?.({preventScroll:true});
   }
   function nextOpening() {
     if (state.mode !== 'opening') return;
@@ -673,6 +682,7 @@
     $('opening-screen').hidden = false;
     $('opening-skip').textContent = activeScenes === endingScenes ? '타이틀로 ↗' : `${state.round + 1}라운드 바로 시작 ↗`;
     renderOpening();
+    $('opening-next').focus?.({preventScroll:true});
   }
   function start(playMode='story',round=1) {
     Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeIndex:0,endlessNoticeAt:176,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:2,hold:null,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0});
@@ -694,6 +704,8 @@
     $('overlay').hidden = true;
     $('title-screen').hidden = true;
     $('opening-screen').hidden = true;
+    $('game').inert = false;
+    $('game').focus?.({preventScroll:true});
     $('mode-label').textContent = playMode === 'endless' ? '무한 모드 · 1단계 / 알림' : `스토리 모드 · ${roundNames[round - 1]} 발표`;
     $('desktop-title').textContent = ['수면과 학습 · 4조','수면과 학습 · 수정 발표 · 4조','수면과 학습 · 결과 검증 · 4조','수면과 학습 · 최종 발표 · 4조'][round - 1];
     $('slide-kicker').textContent = ['사회조사방법론 · 4조','사회조사방법론 · 수정 자료 · 4조','사회조사방법론 · 자료 검증 · 4조','사회조사방법론 · 최종 연구 · 4조'][round - 1];
@@ -849,8 +861,7 @@
     showJudgement('miss',label);
     hud();
   }
-  const physicalKeys = {left:['ArrowLeft','KeyA'],down:['ArrowDown','KeyS'],up:['ArrowUp','KeyW'],right:['ArrowRight','KeyD']};
-  const isHeld = direction => pointerHeld.has(direction) || physicalKeys[direction].some(key => heldKeys.has(key));
+  const isHeld = direction => [...pointerHeld.values(), ...heldKeys.values()].includes(direction);
   function completeHit(perfect,long=false) {
     state.hits++;
     if (perfect) state.perfect++;
@@ -896,9 +907,21 @@
   }
   function pause() {
     if (state.mode === 'playing') {
+      focusBeforePause = document.activeElement;
       state.mode = 'paused';
-      modal('잠시 멈춤','발표 일시정지','시간과 웅성임이 멈춰 있습니다.','계속하기',() => {state.mode = 'playing'; $('overlay').hidden = true;});
-    } else if (state.mode === 'paused') {state.mode = 'playing'; $('overlay').hidden = true;}
+      audioMaster?.disconnect();
+      audioMaster = null;
+      modal('잠시 멈춤','발표 일시정지','시간과 웅성임이 멈춰 있습니다.','계속하기',pause);
+    } else if (state.mode === 'paused') {
+      state.mode = 'playing';
+      initAudio();
+      audioContext?.resume?.();
+      $('overlay').hidden = true;
+      $('game').inert = false;
+      const target = $('game').contains?.(focusBeforePause) ? focusBeforePause : $('game');
+      target.focus?.({preventScroll:true});
+      focusBeforePause = null;
+    }
   }
   function end(failure) {
     state.mode = failure ? 'failed' : 'result';
@@ -1044,13 +1067,15 @@
   for (const direction of Object.keys(directionSigns)) {
     const button = $(`key-${direction}`);
     button.onpointerdown = e => {
-      pointerHeld.add(direction);
+      if (state.mode !== 'playing' || (e.button != null && e.button !== 0)) return;
+      pointerHeld.set(e.pointerId,direction);
       e.preventDefault?.();
       button.setPointerCapture?.(e.pointerId);
       slideKey(direction);
     };
-    button.onpointerup = () => {pointerHeld.delete(direction);releaseHold(direction);};
-    button.onpointercancel = () => {pointerHeld.delete(direction);releaseHold(direction);};
+    button.onpointerup = button.onpointercancel = button.onlostpointercapture = e => {
+      if (pointerHeld.delete(e.pointerId)) releaseHold(direction);
+    };
     button.onclick = e => {if (!e || e.detail === 0) slideKey(direction);};
   }
   $('pause-btn').onclick = pause;
@@ -1063,16 +1088,33 @@
     if (state.soundOn) {audioContext?.resume?.();playEffect('close');}
   };
   document.addEventListener('keydown',e => {
+    const activation = e.key === 'Enter' || e.key === ' ' || e.code === 'Space';
     if (state.mode === 'opening') {
-      if (e.key === 'Enter' || e.key === 'ArrowRight' || e.code === 'Space') {e.preventDefault(); if (!e.repeat) nextOpening();}
+      if (activation || e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (activation && e.target === $('opening-skip')) $('opening-skip').onclick();
+        else nextOpening();
+      }
       else if (e.key === 'Escape') showTitle();
       return;
     }
-    if (e.key === 'Escape') {pause(); return;}
+    if (e.key === 'Escape') {
+      if (!e.repeat) pause();
+      return;
+    }
     if (state.mode !== 'playing') return;
-    const input = {ArrowLeft:'left',ArrowDown:'down',ArrowUp:'up',ArrowRight:'right',a:'left',s:'down',w:'up',d:'right'};
-    const direction = input[e.key?.length === 1 ? e.key.toLowerCase() : e.key];
-    if (direction) {e.preventDefault();heldKeys.add(e.code || e.key);if (!e.repeat) slideKey(direction);}
+    const key = e.key?.length === 1 ? e.key.toLowerCase() : e.key;
+    let direction = Object.hasOwn(DIRECTION_KEYS,key) ? DIRECTION_KEYS[key] : null;
+    if (activation) {
+      direction = Object.keys(directionSigns).find(value => e.target === $(`key-${value}`));
+    }
+    if (direction) {
+      e.preventDefault();
+      if (e.repeat) return;
+      heldKeys.set(e.code || key,direction);
+      slideKey(direction);
+    }
     if (location.search.includes('debug=1')) {
       if (e.key.toLowerCase() === 'f' && !e.repeat) {state.speed = state.speed === 1 ? 2 : 1; toast(`${state.speed}배속`);}
       if (e.key === '1') addNotice('뒷담방','교수님 오늘도 늦음ㅋㅋ',true);
@@ -1080,14 +1122,19 @@
     }
   });
   document.addEventListener('keyup',e => {
-    const input = {ArrowLeft:'left',ArrowDown:'down',ArrowUp:'up',ArrowRight:'right',a:'left',s:'down',w:'up',d:'right'};
-    const direction = input[e.key?.length === 1 ? e.key.toLowerCase() : e.key];
+    const key = e.code || (e.key?.length === 1 ? e.key.toLowerCase() : e.key);
+    const direction = heldKeys.get(key);
     if (!direction) return;
     e.preventDefault();
-    heldKeys.delete(e.code || e.key);
+    heldKeys.delete(key);
     releaseHold(direction);
   });
-  document.addEventListener('visibilitychange',() => {if (document.hidden && state.mode === 'playing') {heldKeys.clear();pointerHeld.clear();pause();}});
+  document.addEventListener('visibilitychange',() => {
+    if (!document.hidden) return;
+    heldKeys.clear();
+    pointerHeld.clear();
+    if (state.mode === 'playing') pause();
+  });
   if (location.search.includes('debug=1')) $('debug').hidden = false;
   hud(); requestAnimationFrame(tick);
 })();

@@ -28,7 +28,7 @@ let heldButton = null;
 function advanceFrame({dismiss=true,hit=true,window=true}={}) {
   frame(clock += 50);
   if (!el('overlay').hidden) return;
-  if (heldButton && !el('rhythm-note-0').className.includes('holding')) {heldButton.onpointerup();heldButton=null;}
+  if (heldButton && !el('rhythm-note-0').className.includes('holding')) {heldButton.onpointerup({pointerId:1});heldButton=null;}
   if (dismiss) for (const item of el('notifications').children) {
     if (item.className === 'notice risk' && !clicked.has(item)) {clicked.add(item);item.onclick();}
   }
