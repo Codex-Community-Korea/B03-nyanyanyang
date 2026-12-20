@@ -39,14 +39,14 @@ if (!elements.get('opening-screen').hidden || !elements.get('title-screen').hidd
   throw new Error('오프닝 후 첫 발표로 전환되지 않았습니다.');
 }
 if (!elements.get('dialogue').hidden) throw new Error('발표 중 기본 말풍선이 표시됩니다.');
-for(let i=1;i<=41;i++) frame(i*100);
+for(let i=1;i<=41;i++) frame(i*50);
 const before = elements.get('slide-count').textContent;
-if(elements.get('time').textContent !== '01:56' || elements.get('tempo-display').textContent !== '1.0× SPEED') throw new Error('2분 시작/초기 속도 표시 실패');
-frame(4200);
+if(elements.get('time').textContent !== '01:56' || elements.get('tempo-display').textContent !== '2.0× SPEED') throw new Error('2분 시작/초기 속도 표시 실패');
+frame(2100);
 listeners.keydown({key:'ArrowLeft',code:'ArrowLeft',repeat:false,preventDefault(){}});
 const good = elements.get('slide-count').textContent;
 const comboAfterGood = elements.get('combo-count').textContent;
-for(let i=43;i<=51;i++) frame(i*100);
+for(let i=43;i<=51;i++) frame(i*50);
 const gaugeBeforeSafe = elements.get('suspicion-number').textContent;
 const safeClass = elements.get('notifications').children[0].className;
 elements.get('notifications').children[0].onclick();
@@ -57,10 +57,10 @@ const professorTimer = [...timers.values()].find(timer => timer.delay === 4000);
 if (!professorTimer) throw new Error('교수님 말풍선 종료 타이머 누락');
 professorTimer.callback();
 if (!elements.get('dialogue').hidden) throw new Error('교수님 반응 이후 말풍선 숨김 실패');
-for(let i=52;i<=105;i++) frame(i*100);
+for(let i=52;i<=105;i++) frame(i*50);
 const riskClass = elements.get('notifications').children[0].className;
 const miss = elements.get('slide-count').textContent;
-for(let i=106;i<=135;i++) frame(i*100);
+for(let i=106;i<=135;i++) frame(i*50);
 listeners.keydown({key:'ArrowUp',code:'ArrowUp',repeat:false,preventDefault(){}});
 const perfect = elements.get('slide-count').textContent;
 const comboAfterPerfect = elements.get('combo-count').textContent;
@@ -68,7 +68,7 @@ if(before !== '1 / 36' || good !== '2 / 36' || miss !== '3 / 36' || perfect !== 
   throw new Error(JSON.stringify({before,good,miss,perfect,comboAfterGood,comboAfterPerfect,gaugeBeforeSafe,gaugeAfterSafe,safeClass,riskClass,safeToast}));
 }
 console.log(JSON.stringify({before,good,miss,perfect,comboAfterGood,comboAfterPerfect,gaugeBeforeSafe,gaugeAfterSafe,safeClass,riskClass,safeToast,judge:elements.get('beat-judgement').textContent}));
-for(let i=136;i<=179;i++) frame(i*100);
+for(let i=136;i<=179;i++) frame(i*50);
 listeners.keydown({key:'ArrowLeft',code:'ArrowLeft',repeat:false,preventDefault(){}});
 if(elements.get('slide-count').textContent !== '5 / 36' || elements.get('combo-count').textContent !== 0 || !elements.get('beat-judgement').textContent.startsWith('MISS') || elements.get('professor').style.backgroundPosition !== '66.666% 0') {
   throw new Error('틀린 방향의 MISS·콤보 초기화·교수 표정 반응 실패');

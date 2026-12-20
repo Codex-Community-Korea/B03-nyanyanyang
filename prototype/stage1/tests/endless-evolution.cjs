@@ -23,7 +23,7 @@ el('endless-btn').onclick();
 const clicked = new Set();
 let sawWindow = false, sawQuestion = false, bothVisible = false, gaugeBefore = 0, gaugeAfter = 0;
 for(let i=1;i<=3800;i++){
-  frame(i*100);
+  frame(i*50);
   if(i===1200&&el('mode-label').textContent!=='무한 모드 · 2단계 / 다른 창')throw new Error('2분 단계 전환 실패');
   if(i===2400&&el('mode-label').textContent!=='무한 모드 · 3단계 / 교수님 질문')throw new Error('4분 단계 전환 실패');
   if(i===3600&&el('mode-label').textContent!=='무한 모드 · 4단계 / 종합 발표')throw new Error('6분 단계 전환 실패');
