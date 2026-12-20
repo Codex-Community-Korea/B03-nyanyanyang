@@ -59,6 +59,8 @@
     {chapter:'END · 마지막 알림',speaker:'서연',line:'얘들아, 근데 우리 기말 보고서 제출했어?',focus:'seoyeon',pose:2}
   ];
   const roundNames = ['첫','두 번째','세 번째','최종'];
+  const DIFFICULTIES = ['easy','normal','hard'];
+  const DIFFICULTY_LABELS = {easy:'Easy',normal:'Normal',hard:'Hard'};
   let activeScenes = openingScenes;
   let openingStep = 0;
   const slides = [
@@ -270,17 +272,19 @@
     [110,'캘린더','종강 알람 · 기말 보고서 제출 전']
   ];
   const duration = 120, hitWindow = .45, perfectWindow = .16, noticeGrace = 1.5;
-  let activeSlides = slides, activeNotices = notices, cueTotal = slides.length - 1, beatTimes = [], rhythmCycle = 0;
-  const gapAt = index => {
+  let activeSlides = slides, activeNotices = notices, cueTotal = slides.length - 1, beatTimes = [], beatGaps = [], rhythmCycle = 0;
+  const baseGapAt = index => {
     const progress = Math.min(index,cueTotal - 1) / Math.max(1,cueTotal - 1);
     const firstGap = [4.6,3.4,3.1,2.9][state.round - 1];
     const lastGap = [3.2,2.5,2.1,1.8][state.round - 1];
     return Math.round((firstGap - (firstGap - lastGap) * progress) * 10) / 10;
   };
+  const gapAt = index => beatGaps[Math.min(index,cueTotal - 1)] ?? baseGapAt(index);
   const fallLeadAt = index => {
     const progress = Math.min(index,cueTotal - 1) / Math.max(1,cueTotal - 1);
     const firstLead = [4.8,4.4,4.1,3.8][state.round - 1];
-    return firstLead - progress;
+    const lead = firstLead - progress;
+    return state.playMode === 'story' ? lead * ({easy:1.3,normal:1,hard:.72}[state.difficulty]) : lead;
   };
   const directionPattern = ['left','down','up','right','down','left','up','right','left','up','down','right','up','left','right','down'];
   const directionSigns = {left:'←',down:'↓',up:'↑',right:'→'};
@@ -291,6 +295,15 @@
     activeSlides = [slides,round2Slides,round3Slides,round4Slides][round - 1];
     activeNotices = [notices,round2Notices,round3Notices,round4Notices][round - 1];
     cueTotal = activeSlides.length - 1;
+    const baseGaps = Array.from({length:cueTotal},(_,i) => baseGapAt(i));
+    const total = baseGaps.reduce((sum,gap) => sum + gap,0);
+    if (state.playMode === 'story' && state.difficulty === 'easy') {
+      beatGaps = baseGaps.map(() => total / cueTotal);
+    } else if (state.playMode === 'story' && state.difficulty === 'hard') {
+      const varied = baseGaps.map((gap,i) => gap * (i % 4 < 2 ? .72 : 1.28));
+      const scale = total / varied.reduce((sum,gap) => sum + gap,0);
+      beatGaps = varied.map(gap => gap * scale);
+    } else beatGaps = baseGaps;
     beatTimes = [];
     let beatClock = 0;
     for (let i = 0; i < cueTotal; i++) {
@@ -301,7 +314,7 @@
   }
   const targetAt = index => index < cueTotal ? beatTimes[index] : rhythmCycle + (index - cueTotal + 1) * gapAt(cueTotal - 1);
   const hasNextSlide = () => state.playMode === 'endless' || state.slide < cueTotal;
-  const state = {mode:'title',playMode:'story',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:2,hold:null,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0};
+  const state = {mode:'title',playMode:'story',difficulty:'normal',round:1,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,soundOn:true,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeAt:176,endlessNoticeIndex:0,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:2,hold:null,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0};
   configureRound(1);
   const heldKeys = new Map(), pointerHeld = new Map();
   const DIRECTION_KEYS = {ArrowLeft:'left',ArrowDown:'down',ArrowUp:'up',ArrowRight:'right',a:'left',s:'down',w:'up',d:'right'};
@@ -538,7 +551,7 @@
       $('professor').style.backgroundPosition = state.rumor >= 70 ? '66.666% 0' : '0% 0';
     }
     $('combo-count').textContent = state.combo;
-    $('tempo-display').textContent = `${(state.speed * gapAt(0) / gapAt(state.slide)).toFixed(1)}× SPEED`;
+    $('tempo-display').textContent = state.playMode === 'story' ? `${gapAt(state.slide).toFixed(1)}s BEAT` : `${(state.speed * gapAt(0) / gapAt(state.slide)).toFixed(1)}× SPEED`;
     $('beat-judgement').textContent = state.hold ? 'HOLD · 꼬리 끝까지 누르세요!' : judging ? state.judge : !hasNextSlide() ? '마지막 장' : '노트가 판정선에 닿으면 같은 방향키!';
     $('cue').classList.toggle('active',ready || !!state.hold);
     $('cue').textContent = state.hold ? `HOLD ${directionSigns[state.hold.direction]} · 계속 누르기` : judging ? state.judge : ready ? `지금! ${directionSigns[directionAt(state.slide)]}` : !hasNextSlide() ? '마지막 장 · 발표 마무리' : '← ↓ ↑ → / WASD 노트를 맞춰 슬라이드 넘기기';
@@ -630,9 +643,24 @@
     $('professor-question').hidden = true;
     $('overlay').hidden = true;
     $('title-screen').hidden = false;
+    $('difficulty-screen').hidden = true;
     $('opening-screen').hidden = true;
     $('toast').textContent = '';
     $('story-btn').focus?.({preventScroll:true});
+  }
+  function showDifficulty() {
+    state.mode = 'difficulty';
+    state.difficulty = 'normal';
+    $('game').inert = true;
+    $('title-screen').hidden = true;
+    $('difficulty-screen').hidden = false;
+    $('opening-screen').hidden = true;
+    $('overlay').hidden = true;
+    $('difficulty-normal').focus?.({preventScroll:true});
+  }
+  function chooseDifficulty(difficulty) {
+    state.difficulty = difficulty;
+    showOpening();
   }
   function renderOpening() {
     const scene = activeScenes[openingStep];
@@ -659,6 +687,7 @@
     openingStep = 0;
     $('opening-skip').textContent = '바로 발표하기 ↗';
     $('title-screen').hidden = true;
+    $('difficulty-screen').hidden = true;
     $('overlay').hidden = true;
     $('opening-screen').hidden = false;
     renderOpening();
@@ -679,13 +708,14 @@
     openingStep = 0;
     $('overlay').hidden = true;
     $('title-screen').hidden = true;
+    $('difficulty-screen').hidden = true;
     $('opening-screen').hidden = false;
     $('opening-skip').textContent = activeScenes === endingScenes ? '타이틀로 ↗' : `${state.round + 1}라운드 바로 시작 ↗`;
     renderOpening();
     $('opening-next').focus?.({preventScroll:true});
   }
   function start(playMode='story',round=1) {
-    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeIndex:0,endlessNoticeAt:176,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:2,hold:null,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0});
+    Object.assign(state,{mode:'playing',playMode,elapsed:0,rumor:0,slide:0,deadline:0,judge:'',judgeUntil:0,reaction:'',musicNote:0,musicStep:0,musicBeat:0,hits:0,perfect:0,good:0,misses:0,combo:0,maxCombo:0,mistakes:0,notices:[],spawn:0,noticeSerial:0,endlessNoticeIndex:0,endlessNoticeAt:176,endlessPhase:1,nextWindowAt:130,nextQuestionAt:250,seen:[],speed:playMode === 'story' ? 1 : 2,hold:null,windowOpen:false,windowIndex:0,windowAge:0,questionOpen:false,questionIndex:0,questionAge:0,questionDeadline:0,questionMisses:0});
     heldKeys.clear(); pointerHeld.clear();
     configureRound(round);
     clearMistakeFeedback();
@@ -703,10 +733,11 @@
     $('toast').textContent = '';
     $('overlay').hidden = true;
     $('title-screen').hidden = true;
+    $('difficulty-screen').hidden = true;
     $('opening-screen').hidden = true;
     $('game').inert = false;
     $('game').focus?.({preventScroll:true});
-    $('mode-label').textContent = playMode === 'endless' ? '무한 모드 · 1단계 / 알림' : `스토리 모드 · ${roundNames[round - 1]} 발표`;
+    $('mode-label').textContent = playMode === 'endless' ? '무한 모드 · 1단계 / 알림' : `스토리 모드 · ${DIFFICULTY_LABELS[state.difficulty]} · ${roundNames[round - 1]} 발표`;
     $('desktop-title').textContent = ['수면과 학습 · 4조','수면과 학습 · 수정 발표 · 4조','수면과 학습 · 결과 검증 · 4조','수면과 학습 · 최종 발표 · 4조'][round - 1];
     $('slide-kicker').textContent = ['사회조사방법론 · 4조','사회조사방법론 · 수정 자료 · 4조','사회조사방법론 · 자료 검증 · 4조','사회조사방법론 · 최종 연구 · 4조'][round - 1];
     $('cue').textContent = '내려오는 방향 노트를 맞추기';
@@ -1049,7 +1080,11 @@
     }
     requestAnimationFrame(tick);
   }
-  $('story-btn').onclick = showOpening;
+  $('story-btn').onclick = showDifficulty;
+  for (const difficulty of DIFFICULTIES) {
+    $(`difficulty-${difficulty}`).onclick = () => chooseDifficulty(difficulty);
+  }
+  $('difficulty-back').onclick = showTitle;
   $('endless-btn').onclick = () => start('endless');
   $('opening-next').onclick = nextOpening;
   $('opening-skip').onclick = () => {
@@ -1089,6 +1124,10 @@
   };
   document.addEventListener('keydown',e => {
     const activation = e.key === 'Enter' || e.key === ' ' || e.code === 'Space';
+    if (state.mode === 'difficulty') {
+      if (e.key === 'Escape') showTitle();
+      return;
+    }
     if (state.mode === 'opening') {
       if (activation || e.key === 'ArrowRight') {
         e.preventDefault();

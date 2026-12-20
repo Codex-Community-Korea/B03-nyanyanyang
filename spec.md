@@ -17,12 +17,13 @@ game.js는 브라우저 DOM을 사용하는 즉시 실행 함수다. Node에서�
 
 ## 게임 상태 및 데이터
 
-시간 단위는 게임초다. 기본 state.speed는 2이며 tick(now)는 requestAnimationFrame의 시각 차이를 최대 0.12 실제초로 제한한 뒤 배속을 곱한다. 스토리 duration은 120, 무한 모드는 제한이 없다. mode가 playing일 때만 시간을 진행한다.
+시간 단위는 게임초다. 스토리 모드 버튼 뒤 난이도를 Easy, Normal, Hard 중 선택한다. 기본 state.difficulty는 'normal'이며 선택값은 이야기, 다음 발표, 같은 발표 재시도까지 유지된다. 스토리는 모든 난이도에서 state.speed가 1이고 실제 발표 시간은 120초다. 난이도는 노트 간격과 낙하 시간만 바꾼다. 무한 모드는 난이도 선택 없이 2배속이고 제한 시간이 없다. tick(now)는 requestAnimationFrame의 시각 차이를 최대 0.12 실제초로 제한한 뒤 state.speed를 곱한다. mode가 playing일 때만 시간을 진행한다.
 
 | 상태 | 자료형과 의미 |
 | --- | --- |
-| state.mode | 'title' / 'opening' / 'playing' / 'paused' / 'failed' / 'result' |
+| state.mode | 'title' / 'difficulty' / 'opening' / 'playing' / 'paused' / 'failed' / 'result' |
 | state.playMode | 'story' / 'endless' |
+| state.difficulty | 'easy' / 'normal' / 'hard': 스토리에서 선택한 난이도 |
 | state.round, state.elapsed, state.speed, state.rumor | number: 발표 번호, 경과 시간, 배속, 웅성임(0~100) |
 | state.slide, state.deadline | number: 0부터 시작하는 슬라이드 인덱스, 다음 판정 시각(마지막은 Infinity) |
 | state.hits, state.perfect, state.good, state.misses, state.combo, state.maxCombo, state.mistakes | number: 정답, 판정별 횟수, 콤보/최고 콤보, 안전 알림 오처리 |
@@ -45,8 +46,9 @@ game.js는 브라우저 DOM을 사용하는 즉시 실행 함수다. Node에서�
 
 ## 화면 흐름
 
+- showDifficulty()는 스토리 모드 선택 뒤 난이도 화면을 표시한다. chooseDifficulty(difficulty)는 state.difficulty를 저장하고 showOpening()을 호출한다. 뒤로 버튼은 showTitle()을 호출한다.
 - showOpening()에서 12장면의 오프닝을 표시한다. 계속 버튼 클릭, Space, Enter, →로 nextOpening()을 호출한다. 건너뛰기 버튼은 클릭하거나 포커스 상태에서 Enter/Space로 활성화하면 바로 다음 발표로 이동한다. 대화 본문 클릭에 별도 처리는 없으며 Escape는 타이틀로 돌아간다.
-- start(playMode, round)는 상태와 방해 요소, 판정, 콤보를 초기화하고 configureRound(round)로 자료 및 리듬을 설정한다. 소리 설정은 유지한다.
+- start(playMode, round)는 상태와 방해 요소, 판정, 콤보를 초기화하고 configureRound(round)로 자료 및 리듬을 설정한다. 스토리 시작 시 선택 난이도의 노트 간격과 낙하 시간을 적용하고 게임 속도는 1배속으로 고정한다. 무한 모드는 2배속이다. 소리 설정은 유지한다.
 - pause() 또는 Escape로 일시정지와 재개를 전환한다. Escape 반복 입력은 무시한다. 탭이 숨겨지면 일시정지 상태에서도 눌린 키와 화면 버튼 상태를 초기화하고, 재생 중이었다면 일시정지한다.
 - end(failure)는 발표 중단/완료 또는 무한 기록 결과를 표시한다. 스토리 중단은 같은 발표를 다시 시작하며, 완료는 showBetween()으로 중간 이야기 또는 엔딩으로 이동한다. 4차 엔딩의 마지막 장면과 건너뛰기는 showTitle()로 돌아간다.
 - 일시정지 및 결과 창의 타이틀로 버튼으로 시작 화면으로 돌아갈 수 있다. 타이틀, 이야기, 일시정지, 결과 화면에서는 뒤쪽 게임 조작부가 inert 상태이며, 화면 전환 시 활성 화면의 조작 요소로 키보드 포커스를 이동한다.
@@ -60,7 +62,7 @@ game.js는 브라우저 DOM을 사용하는 즉시 실행 함수다. Node에서�
 | 3 | 46 / 45 | 3.1→2.1초 | 4.1→3.1초 | 56 / 28 | 6 | 5 / 5초 |
 | 4 | 51 / 50 | 2.9→1.8초 | 3.8→2.8초 | 60 / 30 | 7 | 6 / 4.5초 |
 
-gapAt(index)는 노트 인덱스별 보간값을 소수 첫째 자리로 반올림한다. fallLeadAt(index)는 낙하 시간을 보간한다. configureRound(round)는 노트 간격을 누적하여 beatTimes를 만든다. targetAt(index)는 해당 판정 시각을 반환하며 무한 모드는 1차 마지막 시각 이후 간격을 3.2초로 유지한다. 노트 간격은 최소 1.8 게임초다.
+baseGapAt(index)는 라운드별 기본 노트 간격을 보간한다. configureRound(round)는 선택한 난이도에 따라 beatGaps를 만든 뒤 누적하여 beatTimes를 만든다. Easy는 같은 총 길이의 균일한 박자, Normal은 기본 가속 박자, Hard는 짧은 간격 두 번과 긴 간격 두 번을 반복하며 총 길이를 Normal과 같게 맞춘다. fallLeadAt(index)는 기본 낙하 시간에 Easy 1.3배, Normal 1배, Hard 0.72배를 적용한다. targetAt(index)는 판정 시각을 반환하며 무한 모드는 1차 마지막 시각 이후 마지막 간격을 유지한다.
 
 ## 리듬 조작
 
@@ -116,6 +118,7 @@ gapAt(index)는 노트 인덱스별 보간값을 소수 첫째 자리로 반올�
 | DOM ID | 사용처 |
 | --- | --- |
 | title-screen, story-btn, endless-btn | 타이틀 및 게임 모드 선택 |
+| difficulty-screen, difficulty-easy, difficulty-normal, difficulty-hard, difficulty-back | 스토리 난이도 선택 및 타이틀 복귀 |
 | opening-screen, opening-line, opening-next, opening-skip | 이야기 화면, 진행 및 건너뛰기 |
 | clock 관련 time-label, time, suspicion-number, suspicion-fill, slide-count, mode-label | 시간, 웅성임, 슬라이드 표시 수, 모드 |
 | desktop, slide-title, slide-detail, slide-stat, notifications, stray-window | 공유 화면 및 방해 요소 |
@@ -124,7 +127,7 @@ gapAt(index)는 노트 인덱스별 보간값을 소수 첫째 자리로 반올�
 | upper-feedback, upper-feedback-text, lower-feedback, lower-feedback-text | 상단 / 하단 실수 말풍선 |
 | pause-btn, beat-sound, overlay, modal, toast, debug | 일시정지, 음소거, 결과 및 상태 안내 |
 
-- hud()는 시간·게이지·노트 위치·현재 판정·콤보·속도를 갱신한다. 속도 표시는 state.speed * gapAt(0) / gapAt(state.slide) 값이다.
+- hud()는 시간·게이지·노트 위치·현재 판정·콤보·박자를 갱신한다. 스토리는 현재 노트 간격을 초 단위로 표시하고, 무한 모드는 배속을 표시한다.
 - showJudgement(kind, label)는 0.9 게임초 동안 판정과 인물 반응을 표시하며 PERFECT/GOOD에 판정 효과음을 재생한다.
 - 알림 노출 또는 다른 창 방치 시 #desktop, 리듬 MISS 시 #rhythm-console에 같은 fx-miss 테두리·glow·흔들림을 적용한다. 상단은 서연, 하단은 교수님의 말풍선을 표시한다. 둘 중 하나라도 경고 중이면 #room에 reaction-miss를 유지하며 두 인물의 실수 표정을 표시한다.
 - upperFeedbackUntil: number, lowerFeedbackUntil: number는 게임 시간 기준 만료 시각이다. showMistakeFeedback(side, line)는 1.6초간 표시하며 상단 노출이 지속되면 갱신한다. clearMistakeFeedback()는 시작·종료·타이틀 이동 시 초기화한다. 일시정지 중에는 게임 시간 기준 만료가 진행되지 않는다.

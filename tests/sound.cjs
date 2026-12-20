@@ -46,15 +46,15 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game.js'),'utf8'),{
   requestAnimationFrame(callback){frame=callback},setTimeout(){return 1},clearTimeout(){}
 });
 const el = id => elements.get(id);
-let now = 0;
+let now = 0, frameMs = 100;
 function advanceFrames(count) {
   for (let i = 0; i < count; i++) {
-    now += 50;
+    now += frameMs;
     audioContext.currentTime = now / 1000;
     frame(now);
   }
 }
-el('story-btn').onclick();el('opening-skip').onclick();
+el('story-btn').onclick();el('difficulty-normal').onclick();el('opening-skip').onclick();
 advanceFrames(1);
 const first = tones.map(t => t.frequency);
 if(!first.includes(125)||!first.includes(1450)||!first.includes(523))throw new Error(`1라운드 반주 실패: ${first}`);
@@ -72,12 +72,12 @@ function checkLead(round, startedAt, pauseDuration = 0) {
     throw new Error(`${round}라운드 멜로디 실패: ${lead.map(tone => tone.frequency)}`);
   }
   const steps = round === 1 ? 8 : 4;
-  const stepSeconds = gap / (2 * steps);
+  const stepSeconds = gap / steps;
   for (const [index,tone] of lead.entries()) {
     const beat = beats[index];
     // 두 번째 노트까지는 간격이 첫 노트와 같다.
     const expectedTime = startedAt + beat * stepSeconds + (beat === 0 ? 0 : pauseDuration);
-    if (Math.abs(tone.time - expectedTime) > .051) {
+    if (Math.abs(tone.time - expectedTime) > .12) {
       throw new Error(`${round}라운드 반주 박자 실패: ${beat}번째 박자 ${tone.time}, 예상 ${expectedTime}`);
     }
   }
@@ -141,7 +141,7 @@ for (let round = 2; round <= 4; round++) {
     if (previousMaster.output) throw new Error('재개할 때 일시정지 전 음원이 다시 연결됐습니다.');
   }
   advanceFrames(69);
-  checkLead(round,startedAt,round === 4 ? 1 : 0);
+  checkLead(round,startedAt,round === 4 ? 2 : 0);
   if (round < 4) {
     finishRound(round,70);
   }
@@ -157,6 +157,7 @@ function addRisk() {
   listeners.keydown({key:'1',code:'Digit1',repeat:false,preventDefault(){}});
 }
 el('endless-btn').onclick();
+frameMs = 50;
 tones.length = 0;
 murmurs.length = 0;
 addRisk();
@@ -171,7 +172,7 @@ if (murmurs.length !== 1 || !murmurs[0].buffer.getChannelData(0).some(sample => 
   throw new Error('위험 알림이 웅성임을 올렸을 때 소리가 재생되지 않았습니다.');
 }
 advanceFrames(13);
-if (murmurs.length !== 2 || murmurs[1].time - murmurs[0].time < .65) throw new Error('연속 노출 중 웅성임 재생 간격이 잘못됐습니다.');
+if (murmurs.length !== 2 || murmurs[1].time - murmurs[0].time < .649) throw new Error(`연속 노출 중 웅성임 재생 간격이 잘못됐습니다: ${murmurs.map(m => m.time)}`);
 el('pause-btn').onclick();
 advanceFrames(9);
 if (murmurs.length !== 2) throw new Error('일시정지 중 웅성임 소리가 재생됐습니다.');

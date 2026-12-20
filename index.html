@@ -38,7 +38,7 @@
           <div class="stray-window" id="stray-window" role="button" tabindex="0" aria-label="실수로 열린 창, 아무 곳이나 눌러 닫기" hidden><div class="stray-bar"><span id="stray-title">다른 창</span><span id="stray-close" aria-hidden="true">×</span></div><div class="stray-content"><small>공유 중인 화면에 열린 창</small><strong id="stray-detail"></strong><span>창 아무 곳이나 눌러 닫기</span></div></div>
         </div>
         <div class="rhythm-console" id="rhythm-console" aria-label="방향키와 WASD로 하는 슬라이드 리듬게임">
-          <div class="rhythm-top"><strong>SLIDE BEAT <small>방향키 또는 WASD로 넘겨요</small></strong><span class="tempo-display" id="tempo-display">2.0× SPEED</span><div class="combo-display"><b id="combo-count">0</b><span>COMBO</span></div><button class="beat-sound" id="beat-sound" type="button" aria-label="게임 소리 끄기" title="게임 소리 끄기">♪</button></div>
+          <div class="rhythm-top"><strong>SLIDE BEAT <small>방향키 또는 WASD로 넘겨요</small></strong><span class="tempo-display" id="tempo-display">4.6s BEAT</span><div class="combo-display"><b id="combo-count">0</b><span>COMBO</span></div><button class="beat-sound" id="beat-sound" type="button" aria-label="게임 소리 끄기" title="게임 소리 끄기">♪</button></div>
           <div class="rhythm-board" id="rhythm-board" aria-label="네 방향 세로 낙하 리듬 판정 화면">
             <div class="lane-labels" aria-hidden="true"><span>←</span><span>↓</span><span>↑</span><span>→</span></div>
             <div class="judge-good-zone"></div><div class="judge-perfect-zone"></div><div class="rhythm-hit-line"></div>
@@ -75,10 +75,23 @@
   <div class="title-content">
     <h1 class="title-logo"><img src="assets/title-logo-imac.png" alt="화면 공유 중입니다"></h1>
     <div class="title-menu">
-      <button id="story-btn" type="button"><strong>스토리 모드</strong><span>조 편성부터 최종 발표까지 · 실제 약 1분씩</span></button>
+      <button id="story-btn" type="button"><strong>스토리 모드</strong><span>난이도를 골라 한 학기 발표 시작</span></button>
       <button id="endless-btn" type="button"><strong>무한 모드</strong><span>알림 러시 · 기록 도전</span></button>
     </div>
     <p class="title-hint">위험한 알림을 가리고 · 방향키나 WASD로 박자를 맞춰요</p>
+  </div>
+</section>
+<section class="difficulty-screen" id="difficulty-screen" aria-label="스토리 모드 난이도 선택" hidden>
+  <div class="difficulty-panel">
+    <small>STORY MODE · 한 학기 발표</small>
+    <h2>발표 난이도 선택</h2>
+    <p>발표는 매번 2분! 노트가 내려오는 속도와 박자가 달라져요. 한 번 고르면 네 번의 발표에 적용됩니다.</p>
+    <div class="difficulty-options">
+      <button id="difficulty-easy" type="button"><strong>Easy</strong><span>일정한 박자</span><small>천천히 내려오는 노트 · 2분</small></button>
+      <button id="difficulty-normal" type="button"><strong>Normal</strong><span>점점 빨라지는 박자</span><small>기본 노트 속도 · 2분</small></button>
+      <button id="difficulty-hard" type="button"><strong>Hard</strong><span>몰아치는 박자</span><small>빠르게 내려오는 노트 · 2분</small></button>
+    </div>
+    <button class="difficulty-back" id="difficulty-back" type="button">← 타이틀로</button>
   </div>
 </section>
 <section class="opening-screen" id="opening-screen" aria-label="조 편성과 발표 이야기" hidden>
