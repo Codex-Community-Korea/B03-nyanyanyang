@@ -4,7 +4,7 @@
 
 이 문서의 아래 계약과 `tests/game.test.js`는 저장소 **루트의 기존 3라운드 게임**에 적용한다. 대학 발표 프로토타입은 [prototype/stage1](prototype/stage1)에 독립 실행 가능한 `index.html`, `style.css`, `game.js`, `assets/`, `tests/`, `README.md`를 둔다. 프로토타입은 일반 스크립트와 상대 경로만 사용해 `file://`에서 실행하며, 스토리 모드는 네 발표 각 2분, 무한 모드는 웅성임 100까지 이어진다. 두 버전을 하나의 API나 데이터 형식으로 결합한 것으로 취급하지 않는다.
 
-대학 한 학기 4라운드에서 4방향 세로 낙하 리듬과 위험·안전 메시지는 모두 기본 조작이다. 마이크와 연결선 조작은 사용하지 않는다. 2차부터 다른 창 X 클릭, 3차부터 교수님 질문 말풍선 클릭이 누적되며 4차에는 두 요소가 더 자주 등장한다. 스토리 모드는 12장면의 오프닝에서 시작해 각 성공 결과 뒤 중간 이야기(4차는 엔딩)로 이어진다. 실패하면 해당 발표를 다시 시작한다. 대화는 클릭·Space·Enter·→로 넘기며 무한 모드는 오프닝을 건너뛰고 추가 방해 요소를 단계별로 적용한다. 프로토타입 테스트는 `node prototype/stage1/tests/stage1.cjs`, `node prototype/stage1/tests/round2.cjs`, `node prototype/stage1/tests/endless.cjs`, `node prototype/stage1/tests/round34.cjs`, `node prototype/stage1/tests/endless-evolution.cjs`, `node prototype/stage1/tests/sound.cjs`로 실행한다.
+대학 한 학기 4라운드에서 4방향 세로 낙하 리듬과 위험·안전 메시지는 모두 기본 조작이다. 마이크와 연결선 조작은 사용하지 않는다. 2차부터 다른 창 X 클릭, 3차부터 교수님 질문 말풍선 클릭이 누적되며 4차에는 두 요소가 더 자주 등장한다. 스토리 모드는 12장면의 오프닝에서 시작해 각 성공 결과 뒤 중간 이야기(4차는 엔딩)로 이어진다. 실패하면 해당 발표를 다시 시작한다. 대화는 클릭·Space·Enter·→로 넘기며 무한 모드는 오프닝을 건너뛰고 추가 방해 요소를 단계별로 적용한다. 프로토타입 테스트는 `node prototype/stage1/tests/stage1.cjs`, `node prototype/stage1/tests/round2.cjs`, `node prototype/stage1/tests/endless.cjs`, `node prototype/stage1/tests/round34.cjs`, `node prototype/stage1/tests/endless-evolution.cjs`, `node prototype/stage1/tests/sound.cjs`, `node prototype/stage1/tests/notice-grace.cjs`로 실행한다.
 
 1차 발표의 노트는 시작 4.6초 간격에서 마지막 2초 간격까지 점차 빨라지며 4개 방향 레인에서 내려온다. 노트 낙하 시간은 4.8초에서 2.2초로 줄고, 박자 소리 간격도 0.65초에서 0.35초로 줄어든다. 내려오는 방향과 같은 `← ↓ ↑ →` 키 또는 화면 버튼을 누른다. 판정선 전후 0.16초 이내는 PERFECT, 0.45초 이내는 GOOD이며 둘 다 슬라이드를 넘기고 콤보를 올린다. 다른 방향을 누르거나 판정 구간을 놓치면 MISS로 자동 진행하고 콤보를 0으로 만든다. 판정 구간, 콤보와 PERFECT/GOOD/MISS를 화면에 표시하고 서연·교수님 스탠딩 표정을 잠시 바꾼다.
 
@@ -30,6 +30,8 @@
 무한 모드는 시작부터 2분까지 알림만, 2분부터 다른 창, 4분부터 교수님 질문 말풍선, 6분부터 두 방해의 동시 등장과 더 촘촘한 알림이 적용된다. 열린 창은 X로 닫으며 초당 웅성임 4가 추가된다. 교수님 질문은 별도의 `#professor-question` 말풍선을 클릭해 답하며, 스토리 모드의 제한 시간 대신 응답하기 전까지 초당 2.5가 추가된다. 무한 모드의 단계명은 상단에 유지하고 100을 채울 때까지 계속 진행한다. `node prototype/stage1/tests/endless-evolution.cjs`로 6분 이후까지 확인한다.
 
 반주는 Web Audio로 합성하며 슬라이드 노트 시점을 각각 1차 및 무한 모드 8칸, 2~4차 4칸으로 나눈 박자에 맞춰 진행한다. 1차는 부드러운 비트와 밝은 멜로디, 2~4차는 촘촘한 드럼·베이스와 더 높은 멜로디다. 판정·창 열기/닫기·결과 효과음이 있으며 ♪ 버튼은 반주와 효과음을 모두 음소거한다. 재생은 게임 시작 클릭 이후에 시작하고 일시정지 중에는 새 소리를 내지 않는다.
+
+위험 알림은 나타난 뒤 1.5초 동안 발견 지연을 둔다. 이때 닫으면 웅성임이 오르지 않는다. 알림에는 남은 시간과 `노출 중` 상태를 표시한다. 지연을 넘긴 노출 시간에만 기존 위험 알림당 초당 3, 합계 최대 초당 10의 웅성임을 적용한다. `node prototype/stage1/tests/notice-grace.cjs`로 조기 클릭과 지연 경계를 확인한다.
 
 ## 기존 루트 3라운드 게임 명세
 
