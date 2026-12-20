@@ -50,7 +50,7 @@ for(let i=1901;i<=3102;i++){
 const resultTitle=elements.get('modal').children[1]?.textContent;
 const storyClock=elements.get('time').textContent;
 const finalTempo=elements.get('tempo-display').textContent;
-if(elements.get('overlay').hidden||!resultTitle?.startsWith('등급 ')||storyClock!=='00:00'||finalTempo!=='2.3× SPEED'){
+if(elements.get('overlay').hidden||!resultTitle?.startsWith('학점 ')||storyClock!=='00:00'||finalTempo!=='2.3× SPEED'){
   throw new Error(JSON.stringify({overlayHidden:elements.get('overlay').hidden,resultTitle,storyClock,finalTempo}));
 }
 console.log(JSON.stringify({storyResult:resultTitle}));
