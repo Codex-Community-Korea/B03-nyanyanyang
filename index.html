@@ -6,29 +6,120 @@
   <title>화면 공유 중입니다</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="rounds_data.js"></script>
-  <script defer src="fx.js"></script>
-  <script defer src="desktop.js"></script>
+  <script defer src="game.js"></script>
   <script defer src="hazards.js"></script>
   <script defer src="presentation.js"></script>
-  <script defer src="game.js"></script>
+  <script defer src="fx.js"></script>
+  <script defer src="desktop.js"></script>
 </head>
 <body>
-  <main class="app">
-    <header class="topbar"><div class="brand"><span class="brand-icon">▣</span> SCREEN SHARE <span class="brand-muted">/ LIVE SESSION</span></div><span id="live" class="live">● 대기 중</span></header>
-    <section class="hud" aria-label="게임 상태">
-      <div><div class="eyebrow" id="round-label">SESSION 00 / 03</div><h1 id="round-title">화면 공유 중입니다</h1></div>
-      <div class="metrics"><div class="metric"><span>남은 시간</span><strong id="timer">00:00</strong></div><div class="meter"><span>웅성임 게이지 <b id="meter-value">0</b></span><div class="track"><div id="meter-fill"></div></div></div></div>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="3" width="20" height="15" rx="3"/>
+        <path d="M8 21h8m-4-8V7m-3 3 3-3 3 3"/>
+      </svg>
+      SCREEN SHARE
+    </div>
+    <ol aria-label="라운드 순서">
+      <li>학교</li>
+      <li>회사</li>
+      <li>명절 거실 TV</li>
+    </ol>
+  </header>
+
+  <main>
+    <section id="start-screen">
+      <div class="intro">
+        <h1>화면 공유<br><em>중입니다</em></h1>
+        <p>빨간 테두리 안은 관객에게 보입니다.<br>위험한 것만 치우고 발표를 끝내세요.<br>웅성임이 100이 되면 발표가 중단됩니다.</p>
+        <button id="start-button" type="button">발표 시작
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="preview" role="img" aria-label="학교 발표 예시. 공유 영역에 뜬 조별 채팅 알림을 클릭해 숨기세요.">
+        <div class="preview-bar"><span>조별과제 발표</span><span>01 / 04</span></div>
+        <div class="preview-slide">
+          <span class="share-tag">공유 영역</span>
+          <strong>공강 시간,<br>다들 뭐 할까?</strong>
+          <div class="chart"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="preview-message">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 11a9 8 0 0 1-9 8q-2 0-3-.5L4 21l1-5A9 8 0 1 1 21 11Z"/>
+            <path d="M8 11h.2m3.8 0h.2m3.8 0h.2"/>
+          </svg>
+          <div><small>조별 채팅</small>야 교수 오늘도 늦음ㅋㅋ</div>
+          <svg class="cursor" viewBox="0 0 40 44" aria-hidden="true">
+            <path d="M4 3 36 24 22 26 15 40Z"/>
+          </svg>
+        </div>
+      </div>
     </section>
-    <section class="desktop" id="desktop" aria-label="가상 바탕화면">
-      <div class="wallpaper"><span>DESKTOP / 01</span></div>
-      <div class="share" id="share"><div class="share-tag">● 공유 영역</div><div class="slide" id="slide"></div></div>
-      <div id="hazards" class="hazards"></div>
-      <div class="taskbar"><span>▦ &nbsp; 바탕화면</span><span id="desktop-status">공유 대기</span></div>
-      <div class="overlay" id="overlay"><div class="panel" id="panel"></div></div>
+
+    <section id="round-screen" hidden>
+      <header class="hud">
+        <h2 id="round-label"></h2>
+        <div class="timer">남은 시간 <strong id="round-timer">00:00</strong></div>
+        <div class="meter">
+          <label for="gauge">웅성임 <b id="gauge-value">0</b></label>
+          <progress id="gauge" max="100" value="0"></progress>
+        </div>
+      </header>
+      <div id="desktop" aria-label="가상 바탕화면">
+        <div id="share-area">
+          <span class="share-tag">공유 영역</span>
+          <h3 id="slide-title"></h3>
+          <p id="slide-body"></p>
+        </div>
+        <div id="hazard-layer"></div>
+        <div id="audience-feedback" role="status"></div>
+        <div id="subtitle" role="status"></div>
+      </div>
     </section>
-    <div id="signal" class="signal" aria-live="polite">발표 신호를 기다리는 중</div>
-    <footer class="controls"><b>조작 안내</b><span>알림 클릭</span><span>탭 × 클릭</span><span>파일 드래그</span><span>→ / Space 슬라이드</span></footer>
-    <pre id="debug" hidden></pre>
+
+    <section id="failure-screen" class="summary" hidden>
+      <h2>발표가 중단됐습니다</h2>
+      <p id="failure-line"></p>
+      <button type="button" id="failure-confirm">결과 확인</button>
+    </section>
+
+    <section id="result-screen" class="summary" hidden>
+      <h2>발표 결과</h2>
+      <div class="report">
+        <strong id="result-grade" aria-label="등급"></strong>
+        <p id="result-stats"></p>
+      </div>
+      <h3>들킨 문구</h3>
+      <ul id="exposed-list"></ul>
+      <div class="actions">
+        <button type="button" id="retry-button">다시 하기</button>
+        <button type="button" id="next-button">다음 라운드</button>
+      </div>
+    </section>
+
+    <section id="ending-screen" class="summary" hidden>
+      <h2>화면 공유를 종료했습니다</h2>
+      <p>학교에서 거실 TV까지, 세 번의 발표를 모두 마쳤어요!</p>
+      <button type="button" id="ending-restart">처음으로</button>
+    </section>
   </main>
+
+  <footer id="controls" aria-label="조작 안내">
+    <span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16h14l-2-4V9a5 5 0 0 0-10 0v3zm5 3a2 2 0 0 0 4 0M12 4V2"/></svg>
+      알림 클릭
+    </span>
+    <span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m14 8 4 4m-4 0 4-4"/></svg>
+      탭 X 클릭
+    </span>
+    <span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/></svg>
+      파일 밖으로 드래그
+    </span>
+    <span><kbd>→</kbd> / <kbd>스페이스</kbd> 신호에 다음 장</span>
+  </footer>
+  <pre id="debug-panel" hidden></pre>
 </body>
 </html>
