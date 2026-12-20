@@ -189,6 +189,7 @@
     const small = document.createElement('small'), h = document.createElement('h2');
     const p = document.createElement('p'), b = document.createElement('button'), home = document.createElement('button');
     small.textContent = kicker; h.textContent = title; p.textContent = body; b.textContent = button;
+    p.style.whiteSpace = 'pre-line';
     b.onclick = action;
     home.textContent = '타이틀로'; home.className = 'secondary'; home.onclick = showTitle;
     $('modal').append(small,h,p,b,home);
@@ -325,7 +326,7 @@
     }
     if (failure) {
       say('교수님','잠깐, 방금 그거 뭐죠?',0);
-      modal('ROUND 01 · 발표 중단','잠깐, 방금 그거 뭐죠?',`웅성임이 100이 되었습니다. 들킨 문구: ${seen}`,'처음부터 다시하기',() => start('story'));
+      modal('ROUND 01 · 발표 중단','잠깐, 방금 그거 뭐죠?',`웅성임이 100이 되었습니다.\n들킨 문구: ${seen}`,'처음부터 다시하기',() => start('story'));
       return;
     }
     const score = Math.max(0,Math.round(100 - state.rumor * .35 - state.misses * 2 - state.good * .6 - state.mistakes * 9));
