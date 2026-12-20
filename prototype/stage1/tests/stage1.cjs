@@ -17,12 +17,14 @@ const document = {
   addEventListener(name,callback){listeners[name] = callback}
 };
 let frame;
+let timerId = 0;
+const timers = new Map();
 vm.runInNewContext(fs.readFileSync(require('path').join(__dirname,'../game.js'),'utf8'),{
   document,
   location:{search:''},
   requestAnimationFrame(callback){frame = callback},
-  setTimeout(){return 1},
-  clearTimeout(){},
+  setTimeout(callback,delay){timers.set(++timerId,{callback,delay});return timerId},
+  clearTimeout(id){timers.delete(id)},
   console
 });
 elements.get('story-btn').onclick();
@@ -36,6 +38,7 @@ for (let i = 0; i < 11; i++) elements.get('opening-next').onclick();
 if (!elements.get('opening-screen').hidden || !elements.get('title-screen').hidden) {
   throw new Error('오프닝 후 첫 발표로 전환되지 않았습니다.');
 }
+if (!elements.get('dialogue').hidden) throw new Error('발표 중 기본 말풍선이 표시됩니다.');
 for(let i=1;i<=41;i++) frame(i*100);
 const before = elements.get('slide-count').textContent;
 if(elements.get('time').textContent !== '01:56' || elements.get('tempo-display').textContent !== '1.0× SPEED') throw new Error('2분 시작/초기 속도 표시 실패');
@@ -49,6 +52,11 @@ const safeClass = elements.get('notifications').children[0].className;
 elements.get('notifications').children[0].onclick();
 const gaugeAfterSafe = elements.get('suspicion-number').textContent;
 const safeToast = elements.get('toast').textContent;
+if (elements.get('dialogue').hidden || elements.get('speaker').textContent !== '교수님') throw new Error('교수님 반응 말풍선 표시 실패');
+const professorTimer = [...timers.values()].find(timer => timer.delay === 4000);
+if (!professorTimer) throw new Error('교수님 말풍선 종료 타이머 누락');
+professorTimer.callback();
+if (!elements.get('dialogue').hidden) throw new Error('교수님 반응 이후 말풍선 숨김 실패');
 for(let i=52;i<=105;i++) frame(i*100);
 const riskClass = elements.get('notifications').children[0].className;
 const miss = elements.get('slide-count').textContent;
