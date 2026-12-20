@@ -751,7 +751,7 @@
     if (!n.risk) {
       state.mistakes++;
       if (!state.questionOpen) say('교수님','어? 왜 학교 공지를 숨겨요?',4);
-      toast('공지 삭제 · 결과 점수 -9');
+      toast(state.playMode === 'story' ? '공지 삭제 · 결과 점수 -9' : '안전 알림을 닫았습니다.');
     } else toast('위험한 알림을 닫았습니다.');
     state.notices = state.notices.filter(x => x.id !== id);
     document.querySelector(`.notice[data-id="${id}"]`)?.remove();
