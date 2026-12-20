@@ -1,4 +1,4 @@
-﻿const fs = require('fs');
+const fs = require('fs');
 const vm = require('vm');
 const elements = new Map();
 const listeners = {};
@@ -29,8 +29,6 @@ for(let i=1;i<=1900;i++){
   for(const item of elements.get('notifications').children){
     if(item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
   }
-  if(elements.get('mic-state').textContent.includes('꺼짐'))elements.get('mic').onclick();
-  if(elements.get('cable-state').textContent.includes('빠짐'))elements.get('cable').onclick();
 }
 const time=elements.get('time').textContent;
 const count=elements.get('slide-count').textContent;
@@ -48,8 +46,6 @@ for(let i=1901;i<=3702;i++){
   for(const item of elements.get('notifications').children){
     if(item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
   }
-  if(elements.get('mic-state').textContent.includes('꺼짐'))elements.get('mic').onclick();
-  if(elements.get('cable-state').textContent.includes('빠짐'))elements.get('cable').onclick();
 }
 const resultTitle=elements.get('modal').children[1]?.textContent;
 if(elements.get('overlay').hidden||!resultTitle?.startsWith('등급 ')){
