@@ -134,7 +134,7 @@
     t += i < 15 ? 3.5 : 2.7;
   }
   round2Notices.sort((a,b) => a[0] - b[0]);
-  const duration = 120, hitWindow = .45, perfectWindow = .16;
+  const duration = 120, hitWindow = .45, perfectWindow = .16, noticeGrace = 1.5;
   let activeSlides = slides, activeNotices = notices, cueTotal = slides.length - 1, beatTimes = [], rhythmCycle = 0;
   const gapAt = index => {
     const progress = Math.min(index,cueTotal - 1) / Math.max(1,cueTotal - 1);
@@ -420,9 +420,17 @@
     b.setAttribute('aria-label',`${sender} 알림 ${message} 닫기`);
     copy.className = 'copy'; from.textContent = sender; body.textContent = message;
     copy.append(from,body); b.append(copy);
+    if (risk) {
+      const status = document.createElement('em');
+      status.className = 'notice-status';
+      status.textContent = `발견까지 ${noticeGrace.toFixed(1)}초`;
+      item.status = status;
+      item.button = b;
+      b.append(status);
+    }
     b.onclick = () => dismiss(item.id);
     $('notifications').prepend(b);
-    if (risk) toast('위험한 알림이 발표 화면에 떴습니다!');
+    if (risk) toast('위험한 알림! 1.5초 안에 닫으면 들키지 않아요.');
   }
   function dismiss(id) {
     if (state.mode !== 'playing') return;
@@ -539,7 +547,7 @@
   }
   function end(failure) {
     state.mode = failure ? 'failed' : 'result';
-    for (const n of state.notices) if (n.risk && n.visibleTime >= 1 && !state.seen.includes(n.message)) state.seen.push(n.message);
+    for (const n of state.notices) if (n.risk && n.visibleTime >= noticeGrace && !state.seen.includes(n.message)) state.seen.push(n.message);
     const seen = state.seen.join(' / ') || '없음';
     if (state.playMode === 'endless') {
       playEffect('fail');
@@ -586,11 +594,17 @@
       while (hasNextSlide() && state.elapsed + 0.000001 >= state.deadline + hitWindow) {
         missNote('MISS · 자동으로 넘어감');
       }
+      let riskExposureSeconds = 0;
       for (const n of [...state.notices]) {
         n.age += dt * state.speed;
         if (n.risk) {
+          const before = n.visibleTime;
           n.visibleTime += dt * state.speed;
-          if (n.visibleTime >= 1 && !state.seen.includes(n.message)) state.seen.push(n.message);
+          riskExposureSeconds += Math.max(0,n.visibleTime - noticeGrace) - Math.max(0,before - noticeGrace);
+          const remaining = Math.max(0,noticeGrace - n.visibleTime);
+          n.status.textContent = remaining > 0 ? `발견까지 ${remaining.toFixed(1)}초` : '노출 중';
+          n.button.classList.toggle('exposed',remaining <= 0);
+          if (n.visibleTime >= noticeGrace && !state.seen.includes(n.message)) state.seen.push(n.message);
         }
         if (n.age >= (n.risk ? 16 : 9)) {
           state.notices = state.notices.filter(x => x !== n);
@@ -606,8 +620,8 @@
         const question = `교수님: ${$('professor-question-text').textContent}`;
         if (state.questionAge >= 1 && !state.seen.includes(question)) state.seen.push(question);
       }
-      const hazardRate = Math.min(10,state.notices.filter(n => n.risk).length * 3);
-      state.rumor = Math.min(100,state.rumor + (hazardRate + (state.windowOpen ? 4 : 0) + (state.questionOpen ? 2.5 : 0)) * dt * state.speed);
+      const noticeGain = Math.min(10 * dt * state.speed,riskExposureSeconds * 3);
+      state.rumor = Math.min(100,state.rumor + noticeGain + ((state.windowOpen ? 4 : 0) + (state.questionOpen ? 2.5 : 0)) * dt * state.speed);
       if (state.rumor >= 70 && !state.reaction) $('professor').style.backgroundPosition = '66.666% 0';
       hud();
       if (state.rumor >= 100) end(true);

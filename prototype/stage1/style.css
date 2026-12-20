@@ -43,6 +43,7 @@
 .seoyeon{background-image:url("assets/seoyeon-imac.png")}
 .professor{background-image:url("assets/professor-imac.png")}
 .notice{padding:9px 11px;gap:0}
+.notice.risk{padding-top:17px}.notice-status{position:absolute;top:4px;right:8px;font-size:8px;font-style:normal;color:#fff;background:#a7225d8c;padding:1px 4px;border-radius:3px}.notice.risk.exposed{border-color:#fff1b2;box-shadow:0 0 0 3px #ff477b,0 0 16px #ff477ba9}.notice.risk.exposed .notice-status{background:#772343;color:#fff1b2}
 .notice .copy{gap:3px}
 .notice small{font-size:10px}
 .notice strong{font-size:11px}
