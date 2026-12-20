@@ -65,3 +65,28 @@
 .title-menu button:last-child:active{box-shadow:inset 0 0 0 3px #fff,2px 2px 0 #879c6e,5px 5px 0 #c3d2b0}
 .equipment-keyboard .cable-prop img{width:160%;max-width:none;margin-left:-30%;image-rendering:pixelated}
 @media(max-width:700px){.equipment-keyboard .cable-prop img{width:155%;margin-left:-27.5%}}
+
+/* Visual-novel opening and the short playable-controls briefing. */
+.opening-screen{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:16px;background:#dce7ed;color:#344355}
+.opening-stage{position:relative;width:min(1180px,100%);height:min(760px,calc(100vh - 32px));min-height:530px;overflow:hidden;border:6px solid #fff;background:#e6eef2 url("assets/lecture-hall-imac-gray.png") center/cover no-repeat;box-shadow:0 18px 44px #293d5160;image-rendering:pixelated}
+.opening-stage:before{content:"";position:absolute;inset:0;background:linear-gradient(#eefaff55,#f5f8fc44 58%,#303f5850);pointer-events:none}
+.opening-top{position:relative;z-index:3;display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 16px;background:#ffffffed;border-bottom:3px solid #485e70;font-size:13px}
+.opening-top #opening-progress{margin-left:auto;font-size:11px;color:#667888}
+.opening-top button{padding:7px 10px;border:2px solid #536a79;border-radius:0;background:#eff7fa;box-shadow:3px 3px 0 #92a7b3;color:#3c5363;font-size:10px}
+.opening-top button:hover,.opening-top button:focus-visible{background:#d4f1fa}
+.opening-cast{position:absolute;z-index:1;left:0;right:0;bottom:190px;display:flex;justify-content:space-around;align-items:flex-end;height:min(48vh,350px);padding:0 2%;pointer-events:none}
+.opening-person{height:100%;aspect-ratio:543/724;flex:none;background-repeat:no-repeat;background-size:400% 100%;background-position:0 0;image-rendering:pixelated;opacity:.66;filter:saturate(.7) brightness(.9) drop-shadow(4px 5px 0 #30445a66);transition:opacity .18s,filter .18s,transform .18s}
+.opening-person.active{z-index:2;opacity:1;filter:drop-shadow(5px 7px 0 #30445a7a);transform:translateY(-6px)}
+#opening-professor{background-image:url("assets/professor-imac.png")}
+#opening-seoyeon{background-image:url("assets/seoyeon-imac.png")}
+#opening-minjae{background-image:url("assets/minjae-imac.png")}
+#opening-jiwoo{background-image:url("assets/jiwoo-imac.png")}
+.opening-dialogue{position:absolute;z-index:4;left:3%;right:3%;bottom:3%;min-height:167px;padding:18px 22px 14px;border:4px solid #43566a;background:#fffffff2;box-shadow:7px 7px 0 #7993a4}
+.opening-speaker{position:absolute;left:18px;top:-21px;min-width:90px;padding:5px 12px;border:3px solid #43566a;background:#c8eff9;text-align:center;font-size:13px}
+.opening-dialogue p{min-height:66px;margin:10px 0 6px;font-size:clamp(13px,1.35vw,18px);line-height:1.65;word-break:keep-all}
+.opening-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}.opening-actions small{font-size:10px;color:#789}.opening-actions button{min-width:105px;padding:8px 12px;border:3px solid #43566a;border-radius:0;background:#daf3b7;box-shadow:3px 3px 0 #8ca274;color:#344355;font-size:12px}.opening-actions button:hover,.opening-actions button:focus-visible{background:#e9faca;transform:translate(-1px,-1px);box-shadow:4px 4px 0 #8ca274}
+.opening-tip{display:flex;align-items:center;gap:9px;margin:-2px 0 10px;font-size:10px;color:#577084}.opening-tip strong{padding:3px 7px;border:2px solid #456072;background:#f3fbfd;color:#263e50;font-size:11px}
+@media(max-width:800px){.opening-screen{padding:0}.opening-stage{height:100vh;min-height:530px;border-width:0}.opening-cast{bottom:220px;height:min(35vh,260px,calc((100vw - 40px) / 3))}.opening-person{height:100%}.opening-dialogue{min-height:195px;padding:16px 14px 12px}.opening-dialogue p{font-size:13px;min-height:80px}}
+@media(max-width:580px){.opening-cast{bottom:225px;height:min(40vh,280px);justify-content:center}.opening-person:not(.active){display:none}.opening-person.active{height:100%}.opening-top{font-size:10px;padding:7px}.opening-top button{font-size:8px}.opening-dialogue{left:2%;right:2%;bottom:2%}.opening-actions small{font-size:8px}.opening-actions button{font-size:10px;min-width:90px}}
+.opening-stage{background-image:url("assets/lecture-hall-empty.png")}
+.opening-person{opacity:1;filter:saturate(.55) brightness(.84) drop-shadow(4px 5px 0 #30445a66)}
