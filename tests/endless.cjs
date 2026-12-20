@@ -72,11 +72,11 @@ if(time!=='03:10'||!count.endsWith('/ ∞')||mode!=='무한 모드 · 2단계 / 
   throw new Error(JSON.stringify({time,count,mode,titleHidden}));
 }
 console.log(JSON.stringify({time,count,mode,titleHidden}));
-elements.get('story-btn').onclick();
+elements.get('story-btn').onclick();elements.get('difficulty-normal').onclick();
 if (!elements.get('opening-line').textContent.includes('새 학기')) throw new Error('스토리 오프닝 진입 실패');
 elements.get('opening-skip').onclick();
 for(let i=1901;i<=3102;i++){
-  frame(i*50);
+  frame(i*100);
   hitNote();
   for(const item of elements.get('notifications').children){
     if(item.className==='notice risk'&&item.onclick&&!clicked.has(item)){clicked.add(item);item.onclick()}
@@ -85,7 +85,7 @@ for(let i=1901;i<=3102;i++){
 const resultTitle=elements.get('modal').children[1]?.textContent;
 const storyClock=elements.get('time').textContent;
 const finalTempo=elements.get('tempo-display').textContent;
-if(elements.get('overlay').hidden||!resultTitle?.startsWith('학점 ')||storyClock!=='00:00'||finalTempo!=='2.9× SPEED'||elements.get('slide-count').textContent!=='31 / 31'){
+if(elements.get('overlay').hidden||!resultTitle?.startsWith('학점 ')||storyClock!=='00:00'||finalTempo!=='3.2s BEAT'||elements.get('slide-count').textContent!=='31 / 31'){
   throw new Error(JSON.stringify({overlayHidden:elements.get('overlay').hidden,resultTitle,storyClock,finalTempo}));
 }
 console.log(JSON.stringify({storyResult:resultTitle}));

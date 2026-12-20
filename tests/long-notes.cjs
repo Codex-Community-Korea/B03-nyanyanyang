@@ -32,7 +32,7 @@ const step = () => {
 };
 const press = (key,code,target,repeat=false) => listeners.keydown({key,code,target,repeat,preventDefault(){}});
 const release = (key,code) => listeners.keyup({key,code,preventDefault(){}});
-const start = () => {el('story-btn').onclick();press('Enter','Enter',el('opening-skip'))};
+const start = () => {el('story-btn').onclick();el('difficulty-normal').onclick();press('Enter','Enter',el('opening-skip'))};
 const untilLong = () => {
   for(let i=0;i<650;i++){
     step();
@@ -42,11 +42,13 @@ const untilLong = () => {
   throw new Error('첫 롱노트가 판정선에 오지 않았습니다');
 };
 el('story-btn').onclick();
+assert.equal(document.activeElement,el('difficulty-normal'));
+el('difficulty-normal').onclick();
 assert.equal(document.activeElement,el('opening-next'));
 press(' ','Space',el('opening-skip'));
 assert.equal(el('opening-screen').hidden,true);
 assert.equal(el('game').inert,false);
-assert.equal(el('tempo-display').textContent,'2.0× SPEED');
+assert.equal(el('tempo-display').textContent,'4.6s BEAT');
 step();assert.equal(el('time').textContent,'02:00');
 const keys={'←':['a','KeyA'],'↓':['s','KeyS'],'↑':['w','KeyW'],'→':['d','KeyD']};
 let hit=0;
@@ -111,4 +113,4 @@ assert.equal(el('overlay').hidden,true);
 assert.equal(el('game').inert,false);
 for(let i=0;i<30 && el('slide-count').textContent==='5 / 31';i++)step();
 assert.match(el('cue').textContent,/롱노트를 놓쳤어요/);
-console.log(JSON.stringify({wasd:'4방향',earlyRelease:'MISS',heldToEnd:'성공',initialTempo:'2.0×'}));
+console.log(JSON.stringify({wasd:'4방향',earlyRelease:'MISS',heldToEnd:'성공',initialTempo:'4.6s BEAT'}));

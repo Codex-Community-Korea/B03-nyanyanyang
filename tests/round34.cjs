@@ -26,7 +26,7 @@ const arrows = {'←':'left','↓':'down','↑':'up','→':'right'};
 let clock = 0;
 let heldButton = null;
 function advanceFrame({dismiss=true,hit=true,window=true}={}) {
-  frame(clock += 50);
+  frame(clock += 100);
   if (!el('overlay').hidden) return;
   if (heldButton && !el('rhythm-note-0').className.includes('holding')) {heldButton.onpointerup({pointerId:1});heldButton=null;}
   if (dismiss) for (const item of el('notifications').children) {
@@ -50,15 +50,15 @@ function nextRound() {
   assert.equal(el('opening-screen').hidden,false);
   el('opening-skip').onclick();
 }
-el('story-btn').onclick();
+el('story-btn').onclick();el('difficulty-normal').onclick();
 el('opening-skip').onclick();
 finishRound();
 nextRound();
 finishRound();
 nextRound();
-assert.equal(el('mode-label').textContent,'스토리 모드 · 세 번째 발표');
+assert.equal(el('mode-label').textContent,'스토리 모드 · Normal · 세 번째 발표');
 assert.equal(el('slide-count').textContent,'1 / 46');
-assert.equal(el('tempo-display').textContent,'2.0× SPEED');
+assert.equal(el('tempo-display').textContent,'3.1s BEAT');
 assert.equal(el('slide-stat').textContent,'6.1');
 assert.equal(el('question-bubble').hidden,true);
 assert.equal(el('window-control').hidden,false);
@@ -133,11 +133,11 @@ assert.ok(['최고 콤보','PERFECT','GOOD','MISS','웅성임','안전 알림 �
 assert.equal(thirdReport.children[1].children[0].textContent,'들킨 문구');
 assert.ok(thirdReport.children[1].children[1].children.length > 0);
 assert.equal(el('slide-count').textContent,'46 / 46');
-assert.equal(el('tempo-display').textContent,'3.0× SPEED');
+assert.equal(el('tempo-display').textContent,'2.1s BEAT');
 nextRound();
-assert.equal(el('mode-label').textContent,'스토리 모드 · 최종 발표');
+assert.equal(el('mode-label').textContent,'스토리 모드 · Normal · 최종 발표');
 assert.equal(el('slide-count').textContent,'1 / 51');
-assert.equal(el('tempo-display').textContent,'2.0× SPEED');
+assert.equal(el('tempo-display').textContent,'2.9s BEAT');
 assert.equal(el('window-control').hidden,false);
 assert.equal(el('question-control').hidden,false);
 
@@ -152,7 +152,7 @@ assert.equal(el('modal').children[1].className,'report-grade report-grade-f');
 assert.equal(failedReport.children[2].children[0].textContent,'들킨 문구');
 el('modal').children[3].onclick();
 assert.equal(el('slide-count').textContent,'1 / 51');
-assert.equal(el('tempo-display').textContent,'2.0× SPEED');
+assert.equal(el('tempo-display').textContent,'2.9s BEAT');
 assert.equal(el('suspicion-number').textContent,0);
 assert.equal(el('question-bubble').hidden,true);
 assert.equal(el('stray-window').hidden,true);
@@ -173,7 +173,7 @@ for(let i=0;i<1205 && el('overlay').hidden;i++) {
 assert.equal(finalQuestions.size,6);
 assert.equal(finalWindows.size,7);
 assert.equal(el('slide-count').textContent,'51 / 51');
-assert.equal(el('tempo-display').textContent,'3.2× SPEED');
+assert.equal(el('tempo-display').textContent,'1.8s BEAT');
 assert.match(el('modal').children[0].textContent,/ROUND 04 · 발표 완료/);
 const finalRows = Object.fromEntries(el('modal').children[2].children[0].children[1].children.map(row => row.children.map(cell => cell.textContent)));
 assert.equal(finalRows['질문 미응답'],'0회');

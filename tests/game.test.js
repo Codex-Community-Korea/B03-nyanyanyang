@@ -2,6 +2,7 @@ const {execFileSync} = require('node:child_process');
 const path = require('node:path');
 
 const tests = [
+  'difficulty.cjs',
   'stage1.cjs',
   'round2.cjs',
   'round34.cjs',
